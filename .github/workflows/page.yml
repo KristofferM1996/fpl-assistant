@@ -34,6 +34,7 @@ jobs:
       - run: python -m fpl update
       - run: python -m fpl record record/forecasts.json
       - run: python -m fpl page --example site/index.html --record record/forecasts.json
+      - run: cp docs/page.png site/ # the picture shown when someone shares the link
       - name: Save the forecasts
         run: |
           git add record

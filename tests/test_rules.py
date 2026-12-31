@@ -3,6 +3,7 @@ import pytest
 from fpl.documents import load, parse
 from fpl.evaluate import check_answers, load_questions, places, share
 from fpl.search import KeywordIndex, LocalEmbedder, SearchIndex, combine
+from fpl.tools import Tools
 
 
 def test_a_document_becomes_sections_with_addresses():
@@ -59,3 +60,14 @@ def test_answers_are_checked_against_the_sources():
     result = check_answers(questions, replies.get, 5)
     assert "2 of 3 as expected" in result
     assert "WRONG  c" in result
+
+
+def test_the_model_is_only_loaded_for_rule_searches(make, monkeypatch):
+    def load_model():
+        raise AssertionError("the model was loaded")
+
+    monkeypatch.setattr("fpl.search.LocalEmbedder", load_model)
+    tools = Tools(make().database, load())
+    assert tools.suggest_transfers()["suggestions"] is not None
+    with pytest.raises(AssertionError, match="was loaded"):
+        tools.search_rules("wildcard")

@@ -46,7 +46,8 @@ def update(path: Path, api: FplApi, team: int | None = None) -> str:
             _save_team(db, api, team)
         now = datetime.now(UTC).isoformat(timespec="minutes")
         _set_facts(db, season=start, updated=now)
-    return f"Read {len(season['elements'])} players, {len(fixtures)} fixtures and {new} gameweeks" + (
+    weeks = f"{new} gameweek{'' if new == 1 else 's'}"
+    return f"Read {len(season['elements'])} players, {len(fixtures)} fixtures and {weeks}" + (
         " and your team." if team else "."
     )
 

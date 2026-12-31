@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FPL Assistant</title>
 <meta name="description" content="Forecasts points, finds the best transfers and answers questions about Fantasy Premier League.">
+<meta property="og:title" content="FPL Assistant">
+<meta property="og:description" content="Finds your best transfer in Fantasy Premier League, and lets Claude explain why. Built with Python, SQL, MCP and the Claude API.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kristofferm1996.github.io/fpl-assistant/">
+<meta property="og:image" content="https://kristofferm1996.github.io/fpl-assistant/page.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 46 46'%3E%3Cpath fill='%2314703f' d='M15 3 2 11l5 9 6-3V8zM31 3l13 8-5 9-6-3V8z'/%3E%3Cpath fill='%23ffd23f' d='M15 3c3 4 13 4 16 0l3 5-1 32H13L12 8z'/%3E%3C/svg%3E">
 <style>
 :root {
   color-scheme: light dark;
@@ -49,6 +56,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .intro .small { font-size: .9rem; max-width: 44ch; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; }
+#team-title { font-size: 1.3rem; line-height: 1.15; letter-spacing: 0; }
 .hint { margin: 2px 0 0; color: var(--mint); font-size: .9rem; }
 .numbers { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; color: var(--mint); font-size: .84rem; line-height: 1.2; }
 .numbers b { display: block; font: 700 1.9rem/1 var(--wide); font-stretch: condensed; color: var(--chalk); font-variant-numeric: tabular-nums; }
@@ -91,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .move[aria-pressed="true"] { background: rgb(255 210 63 / .14); padding-left: 14px; padding-right: 14px; border-radius: 8px; border-color: transparent; }
 .swap { display: flex; align-items: center; }
 .swap .shirt { width: 38px; height: 35px; }
-.swap .shirt:first-child { filter: brightness(.55) saturate(.7); margin-right: -12px; }
+.swap .shirt:first-child { margin-right: -12px; }
 .move strong { display: block; line-height: 1.25; }
 .move small { color: var(--mint); font-size: .84rem; }
 .gain { font: 700 1.75rem/1 var(--wide); color: var(--yellow); font-variant-numeric: tabular-nums; }
@@ -191,7 +199,7 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <p id="about" class="small"></p>
     </div>
     <div class="field">
-      <div class="head"><div><h3 id="team-title"></h3><p class="hint">Tap a player to replace him</p></div><ul class="numbers" id="numbers"></ul></div>
+      <div class="head"><div><h2 id="team-title"></h2><p class="hint">Tap a player to replace him</p></div><ul class="numbers" id="numbers"></ul></div>
       <div class="pitch">
         <div class="grass"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="2" aria-hidden="true">
           <g><path vector-effect="non-scaling-stroke" d="M3 3H97V97H3z"/><path vector-effect="non-scaling-stroke" d="M24 3V27H76V3M38 3V12H62V3"/><path vector-effect="non-scaling-stroke" d="M40 27Q50 37 60 27M34 97Q50 72 66 97"/></g>
@@ -224,7 +232,7 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <div class="sides" id="sides"></div>
       <div class="key">Easiest <span class="d1">1</span><span class="d2">2</span><span class="d3">3</span><span class="d4">4</span><span class="d5">5</span> Hardest</div>
     </div>
-    <div class="scroll"><table class="grid" id="grid"></table></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Fixtures"><table class="grid" id="grid"></table></div>
     <button class="more" id="all-clubs" type="button">Show all clubs</button>
   </section>
   <div class="two">
@@ -307,6 +315,7 @@ function playerCard(name, captain, added) {
   match.textContent = opponent(p.next_fixtures[0]);
   top.append(el("b", "points", (p.expected_points[0] ?? 0).toFixed(1)));
   card.type = "button";
+  if (squad.includes(name)) card.setAttribute("aria-pressed", name === selling);
   card.onclick = () => sell(name === selling || !squad.includes(name) ? null : name);
   card.append(top, el("div", "name", p.name), match);
   return card;
@@ -328,7 +337,7 @@ function choose(group, chosen) {
   for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", button === chosen);
 }
 
-byId("about").textContent = (data.example ? `Example team, live data. Updated ${when(data.data_from)}.` : `Data from ${when(data.data_from)}. `)
+byId("about").textContent = (data.example ? `Example team, real numbers. Updated ${when(data.data_from)}.` : `Data from ${when(data.data_from)}. `)
   + (data.example ? "" : data.gameweek ? `The deadline for gameweek ${data.gameweek} is ${when(data.deadline)}.` : "The season is over.");
 byId("team-title").textContent = data.gameweek ? `Best line-up for gameweek ${data.gameweek}` : "The team";
 
@@ -337,7 +346,7 @@ function sell(name) {
   selling = name;
   const options = data.transfers.filter(t => !name || t.out === name).slice(0, 4);
   byId("moves-title").textContent = name ? `Replace ${data.players[name].name}` : "Best transfers";
-  byId("moves-text").textContent = options.length ? `Extra points expected over ${plural(data.ahead, "gameweek")}. Tap one to try it.`
+  byId("moves-text").textContent = options.length ? `Extra points expected over ${plural(data.ahead, "gameweek")}. ${data.free_transfers ? "" : "You have no free transfers, so each also costs 4 points. "}Tap one to try it.`
     : name ? "No player you can afford is expected to make the team better here." : "No transfer is expected to make the team better.";
   byId("back").hidden = !name;
   byId("moves").replaceChildren(...options.map(t => {
@@ -357,6 +366,8 @@ function sell(name) {
     return item;
   }));
   showTeam(data.team);
+  // The players were drawn again, so a keyboard user would lose his place
+  if (name) document.querySelector(".player.out").focus({ preventScroll: true });
   // On a phone the list is below the pitch
   if (name && byId("moves-title").getBoundingClientRect().top > innerHeight - 120) byId("moves-title").scrollIntoView({ behavior: "smooth", block: "center" });
 }

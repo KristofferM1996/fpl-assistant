@@ -7,6 +7,7 @@ parameters and descriptions, so the descriptions are written for the model.
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
+from functools import cached_property
 from pathlib import Path
 from typing import Literal
 
@@ -54,7 +55,13 @@ def _rounded(values: list[float]) -> list[float]:
 class Tools:
     def __init__(self, database: Path, rules: list[Section], embedder: Callable | None = None) -> None:
         self.database = database
-        self.rules = SearchIndex(rules, embedder)
+        self.sections = rules
+        self.embedder = embedder
+
+    @cached_property
+    def rules(self) -> SearchIndex:
+        """Made at the first search, because it loads a model that nothing else needs."""
+        return SearchIndex(self.sections, self.embedder)
 
     def all(self) -> list[Callable]:
         return [

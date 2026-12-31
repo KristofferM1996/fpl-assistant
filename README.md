@@ -1,12 +1,15 @@
 # FPL Assistant
 
 [![Tests](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml)
+[![Page](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/page.yml/badge.svg)](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/page.yml)
 
 I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team, works out what every possible transfer is expected to give, and explains what it recommends.
 
 **[Open the example page](https://kristofferm1996.github.io/fpl-assistant/)**. Nothing to install. Tap a player to see who should replace him, read real answers from Claude, and see who has the easiest matches. GitHub Actions updates it every morning.
 
 [![The best line-up on a pitch with expected points for each player, and the best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
+
+**Built with** Python, SQL (SQLite), the Claude API, MCP, vector search (RAG), HTML and JavaScript without frameworks, pytest and GitHub Actions.
 
 ```mermaid
 flowchart LR
@@ -43,6 +46,8 @@ python -m fpl transfers
 python -m fpl fixtures arsenal
 python -m fpl rules "Do I get my old team back afterwards?"
 ```
+
+The first rule search downloads a small language model (67 MB) that runs on your PC.
 
 ```
 Arsenal
