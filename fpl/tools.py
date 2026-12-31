@@ -202,6 +202,7 @@ class Tools:
                 "suggestions": [
                     {
                         "out": out["name"],
+                        "out_full_name": out["full_name"],
                         "in": new["name"],
                         "in_full_name": new["full_name"],
                         "club": new["club"],
@@ -229,6 +230,14 @@ class Tools:
         if not query.strip():
             raise ToolProblem("The query is empty. Write what you want to know.")
         return self.rules.search(query)
+
+    # Not for the language model, but for the page in page.py
+
+    def fixture_grid(self, gameweeks: int) -> list[dict]:
+        """Every club's next matches."""
+        fixtures = self._fixtures(gameweeks)
+        clubs = query(self.database, "SELECT * FROM clubs ORDER BY name")
+        return [{"name": c["name"], "code": c["code"], "gameweeks": fixtures[c["id"]]} for c in clubs]
 
     # What the tools above are made of
 

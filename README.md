@@ -4,9 +4,9 @@
 
 I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team, works out what every possible transfer is expected to give, and explains what it recommends.
 
-![A question in the terminal. The assistant looks up two players and the rules, recommends Haaland as captain, and lists the rules it used.](docs/answer.png)
+**[Open the example page](https://kristofferm1996.github.io/fpl-assistant/)**. Nothing to install. You can try the transfers, read real answers from Claude and see who has the easiest matches.
 
-This is a real answer from Claude Opus 5.6 on 31 December 2026.
+[![The best line-up on a pitch with expected points for each player, and the five best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
 
 ```mermaid
 flowchart LR
@@ -15,6 +15,7 @@ flowchart LR
     forecast --> tools
     db --> tools[Seven read-only tools<br>Python and SQL]
     rules[The rules] -->|vector search| tools
+    tools --> page[Web page]
     tools --> agent[Agent<br>Claude API]
     tools --> mcp[MCP server]
     agent --> me[Answer with the<br>checks it made]
@@ -58,6 +59,8 @@ GW23  MCI away        3        5
 
 The same match can be good for one player and bad for another. Newcastle at home is hard for Arsenal's forwards, but not for the defenders. FPL has one number for both.
 
+`python -m fpl page` makes the page above for your own team and opens it in the browser. It is saved only on your PC.
+
 ### From Claude Code
 
 The folder has an `.mcp.json` file. Start `claude` in the folder, approve the server `fpl`, and ask about your team.
@@ -72,6 +75,10 @@ python -m fpl ask "Who should I sell this week?"
 ```
 
 The program shows each check while Claude works, then the answer, the rules it used and the number of tokens. `python -m fpl chat` lets you ask more questions about the same thing, such as "And who should be captain?". Set `FPL_MODEL` to use another model than `claude-opus-5-6`.
+
+![A question in the terminal. The assistant looks up two players and the rules, recommends Haaland as captain, and lists the rules it used.](docs/answer.png)
+
+This is a real answer from Claude Opus 5.6 on 31 December 2026.
 
 ## What the assistant can do
 
@@ -142,6 +149,7 @@ The tests use a made-up FPL with six clubs, so they need no key. They also hide 
 
 ## Limits
 
+- The example page is a snapshot from 31 December 2026, and the answers on it were saved then. It does not ask Claude when you open it.
 - The forecast does not know about news from today, new signings, or who takes the penalties. A player who has been injured for a while looks worse than he is.
 - It suggests one transfer at a time, not two that only work together.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.

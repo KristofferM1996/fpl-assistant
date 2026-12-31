@@ -1,0 +1,125 @@
+"""Makes one web page with the team, the best transfers and the fixtures. It works without a server or internet."""
+
+import copy
+import json
+import sqlite3
+import webbrowser
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from fpl.backtest import FIRST_TEST, backtest
+from fpl.database import query, sql
+from fpl.team import best_line_up
+from fpl.tools import Tools
+
+HERE = Path(__file__).parent
+EXAMPLE = HERE / "example.json"
+
+
+def make_page(tools: Tools, example_file: str | None = None) -> Path:
+    if not example_file:
+        path = tools.database.parent / "page.html"
+        path.write_text(render(collect(tools)), encoding="utf-8", newline="\n")
+        webbrowser.open(path.resolve().as_uri())
+        return path
+    example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+    path = Path(example_file)
+    with TemporaryDirectory() as folder:
+        data = collect(example_tools(tools, example, Path(folder) / "example.db"))
+    data |= {"example": True, "conversations": example["conversations"]}
+    path.write_text(render(data), encoding="utf-8", newline="\n")
+    return path
+
+
+def example_tools(tools: Tools, example: dict, path: Path) -> Tools:
+    """The same data with the example team, in a copy, so that your own team is neither shown nor changed."""
+    squad = [p["id"] for p in tools._find(example["squad"])]
+    with closing(sqlite3.connect(tools.database)) as source, closing(sqlite3.connect(path)) as target:
+        source.backup(target)
+        with target:
+            target.execute("DELETE FROM squad")
+            target.executemany(
+                "INSERT INTO squad SELECT id, ?, 0, 0, price FROM players WHERE id = ?",
+                [(slot, player) for slot, player in enumerate(squad, 1)],
+            )
+            target.execute("DELETE FROM facts WHERE name = 'team'")
+            target.executemany(
+                "INSERT OR REPLACE INTO facts VALUES (?, ?)",
+                [("bank", example["bank"]), ("free_transfers", 1), ("chips_used", ""), ("squad_gameweek", 0)],
+            )
+    result = copy.copy(tools)
+    result.database = path
+    # The best line-up starts, as it would for someone who looks after the team.
+    team = line_up([_card(p) for p in result.get_my_team()["players"]])
+    order = [p["full_name"] for p in team["starts"] + team["bench"]]
+    with closing(sqlite3.connect(path)) as db, db:
+        db.executemany(
+            "UPDATE squad SET slot = ?, is_captain = ?, is_vice = ? "
+            "WHERE player = (SELECT s.player FROM squad AS s JOIN players AS p ON p.id = s.player WHERE full_name = ?)",
+            [(slot, slot == 1, slot == 2, name) for slot, name in enumerate(order, 1)],
+        )
+    return result
+
+
+def collect(tools: Tools) -> dict:
+    """Everything the page shows."""
+    team = tools.get_my_team()
+    squad = [_card(p) for p in team["players"]]
+    suggestions = tools.suggest_transfers()
+    transfers = []
+    for s in suggestions["suggestions"]:
+        [new] = tools.get_players([s["in_full_name"]])["players"]
+        after = [p for p in squad if p["full_name"] != s["out_full_name"]] + [_card(new) | {"new": True}]
+        transfers.append(
+            {"out": s["out"], "in": s["in"], "club": s["club"], "gain": s["gain"], "bank": s["bank_after"]}
+            | {"team": line_up(after)}
+        )
+    history = query(tools.database, sql("history"))
+    return {
+        "example": False,
+        "gameweek": team["next_gameweek"],
+        "deadline": team["next_deadline"],
+        "data_from": team["data_from"],
+        "bank": team["bank"],
+        "free_transfers": team["free_transfers_next_gameweek"],
+        "ahead": suggestions["gameweeks"],
+        "team": line_up(squad),
+        "transfers": transfers,
+        "fixtures": tools.fixture_grid(6),
+        "backtest": {
+            "first": FIRST_TEST,
+            "last": max((r["gameweek"] for r in history), default=0),
+            "methods": [
+                {"name": name, "miss": round(miss, 2), "order": round(order, 2), "count": count}
+                for name, miss, order, count in backtest(history)
+            ],
+        },
+        "conversations": [],
+    }
+
+
+def _card(player: dict) -> dict:
+    keep = ("name", "full_name", "club", "position", "price", "news", "expected_points", "next_fixtures")
+    card = {k: player[k] for k in keep}
+    return card | {k: card[k][:3] for k in ("expected_points", "next_fixtures")}
+
+
+def line_up(squad: list[dict]) -> dict:
+    """The best line-up for the next gameweek, with the captain first."""
+
+    def points(player: dict) -> float:
+        return next(iter(player["expected_points"]), 0)
+
+    chosen = best_line_up([(p["position"], points(p)) for p in squad])
+    starts = [squad[i] for i in chosen]
+    bench = sorted(
+        (p for i, p in enumerate(squad) if i not in chosen), key=lambda p: (p["position"] != "GKP", -points(p))
+    )
+    return {"starts": starts, "bench": bench, "points": round(sum(map(points, starts)) + points(starts[0]), 1)}
+
+
+def render(data: dict) -> str:
+    # Inside a script element, < could end it too early. Everywhere else the page only uses text, never HTML.
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    return (HERE / "page.html").read_text(encoding="utf-8").replace("__DATA__", text)

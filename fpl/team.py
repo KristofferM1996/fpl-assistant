@@ -35,14 +35,21 @@ def selling_price(bought_for: int, price: int) -> int:
     return bought_for + (price - bought_for) // 2 if price > bought_for else price
 
 
-def best_eleven(players: list[tuple[str, float]]) -> float:
-    """The most points a squad can give in a gameweek with a legal line-up, with the best one as captain."""
-    by_position = {p: sorted((x for q, x in players if q == p), reverse=True) for p in ("GKP", "DEF", "MID", "FWD")}
+def best_line_up(players: list[tuple[str, float]]) -> list[int]:
+    """The places in the list of the 11 who give most points in a legal line-up, best first. The best is captain."""
+    best_first = sorted(range(len(players)), key=lambda i: -players[i][1])
+    by_position = {p: [i for i in best_first if players[i][0] == p] for p in ("GKP", "DEF", "MID", "FWD")}
     needed = {"GKP": 1, "DEF": 3, "MID": 2, "FWD": 1}  # 2 midfielders, since there are only 5 defenders and 3 forwards
-    chosen = [x for p, n in needed.items() for x in by_position[p][:n]]
-    rest = sorted((x for p, n in needed.items() if p != "GKP" for x in by_position[p][n:]), reverse=True)
-    chosen += rest[: 11 - sum(needed.values())]
-    return sum(chosen) + max(chosen, default=0)
+    chosen = {i for p, n in needed.items() for i in by_position[p][:n]}
+    rest = [i for i in best_first if i not in chosen and players[i][0] != "GKP"]
+    chosen.update(rest[: 11 - sum(needed.values())])
+    return [i for i in best_first if i in chosen]
+
+
+def best_eleven(players: list[tuple[str, float]]) -> float:
+    """The points of the best line-up, with the captain counted twice."""
+    points = [players[i][1] for i in best_line_up(players)]
+    return sum(points) + points[0] if points else 0.0
 
 
 def check_transfers(squad: list[dict], out: list[dict], new: list[dict], bank: int, free: int) -> dict:

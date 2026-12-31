@@ -23,6 +23,8 @@ def arguments() -> argparse.Namespace:
     commands.add_parser("rules", help="search the rules, without a language model").add_argument("question")
     commands.add_parser("ask", help="let Claude answer").add_argument("question")
     commands.add_parser("chat", help="ask Claude several questions in a row")
+    page = commands.add_parser("page", help="show your team, the best transfers and the fixtures as a web page")
+    page.add_argument("--example", metavar="FILE", help="write the page for the example team to this file instead")
     commands.add_parser("backtest", help="test the forecast on gameweeks that have been played")
     commands.add_parser("evaluate", help="measure how often the right rule is found")
     answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
@@ -49,7 +51,7 @@ def run(args: argparse.Namespace) -> int:
     from fpl.documents import load
 
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    if args.command in ("team", "transfers", "ask", "chat", "serve"):
+    if args.command in ("team", "transfers", "page", "ask", "chat", "serve"):
         warn_if_old()
     if args.command == "backtest":
         from fpl.backtest import report
@@ -59,6 +61,10 @@ def run(args: argparse.Namespace) -> int:
     tools = Tools(DATABASE, load())
     if args.command == "team":
         print(show_team(tools.get_my_team()))
+    elif args.command == "page":
+        from fpl.page import make_page
+
+        print(f"Saved {make_page(tools, args.example)}")
     elif args.command == "transfers":
         print(show_transfers(tools.suggest_transfers(args.gameweeks)))
     elif args.command == "fixtures":
