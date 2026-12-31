@@ -91,3 +91,12 @@ def test_a_transfer_is_checked_against_the_real_squad(fake, make):
     result = tools.check_transfer(["Colbym"], ["Fenwaym"])
     assert result["problems"] == ["It costs 0.1 million too much."]
     assert tools.check_transfer(["Colbym"], ["Fenwayn"])["allowed"]
+
+
+def test_a_player_from_a_search_can_be_used_in_a_transfer(fake, make):
+    """The short name can fit two players, so the search has to give the full name as well."""
+    fake.changes[player_id(6, 12)] = {"web_name": "Gomez", "first_name": "Diego", "second_name": "Gomez"}
+    fake.changes[player_id(6, 2)] = {"web_name": "Gomez", "first_name": "Joe", "second_name": "Gomez"}
+    tools = make()
+    found = next(p for p in tools.find_players("FWD", 6.0, club="Fenway")["players"] if p["name"] == "Gomez")
+    assert tools.check_transfer(["Colbym"], [found["full_name"]])["allowed"]

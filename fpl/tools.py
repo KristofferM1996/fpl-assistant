@@ -238,7 +238,7 @@ class Tools:
 
     @staticmethod
     def _show(p: dict) -> dict:
-        keep = ("name", "club", "position", "points", "form", "minutes", "goals", "assists", "xg", "xa")
+        keep = ("name", "full_name", "club", "position", "points", "form", "minutes", "goals", "assists", "xg", "xa")
         keep += ("last5_minutes", "last5_points", "last5_xg", "last5_xa")
         chance = p["chance_next"]
         return {k: p[k] for k in keep} | {
