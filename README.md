@@ -6,7 +6,7 @@ I play Fantasy Premier League (FPL), and before each deadline I used to check in
 
 **[Open the example page](https://kristofferm1996.github.io/fpl-assistant/)**. Nothing to install. You can try the transfers, read real answers from Claude and see who has the easiest matches.
 
-[![The best line-up on a pitch with expected points for each player, and the five best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
+[![The best line-up on a pitch with expected points for each player, and the best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
 
 ```mermaid
 flowchart LR

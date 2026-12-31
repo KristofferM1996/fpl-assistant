@@ -9,7 +9,7 @@
 :root {
   color-scheme: light dark;
   --page: #f3f5ef; --card: #ffffff; --ink: #14201a; --soft: #56635b; --line: #d9dfd5;
-  --accent: #14703f; --chat: #dff0e3;
+  --accent: #14703f;
   --night: #0a2f1e; --deep: #0f4229; --chalk: #f6fbf4; --mint: #b9d8c4; --yellow: #ffd23f;
   --d1: #6ea8ec; --d2: #c3dbf7; --d3: #e9ebe6; --d4: #f6c6c4; --d5: #ea8583; --on-diff: #191919;
   --wide: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif;
@@ -17,15 +17,15 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --page: #0c1410; --card: #15201a; --ink: #ecf3ed; --soft: #a0afa5; --line: #2a3a31;
-    --accent: #6fd39b; --chat: #1d4a32;
+    --accent: #6fd39b;
     --d1: #2562ad; --d2: #243d5f; --d3: #343a36; --d4: #633030; --d5: #a33b3c; --on-diff: #ffffff;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
 h1, h2, h3, .big { font-family: var(--wide); font-stretch: condensed; font-weight: 700; margin: 0; text-wrap: balance; }
-h1 { font-size: clamp(3.2rem, 6.4vw, 5.4rem); line-height: .92; letter-spacing: -.015em; }
+h1 { font-size: clamp(3.4rem, 6.6vw, 5.6rem); line-height: .9; letter-spacing: -.02em; }
 h2 { font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.02; letter-spacing: -.01em; }
 h3 { font-size: 1.3rem; line-height: 1.15; }
 p { margin: 0 0 12px; max-width: 62ch; }
@@ -37,78 +37,84 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hero { color: var(--chalk); background:
     radial-gradient(60% 55% at 72% 0%, rgb(196 255 214 / .26), transparent 70%),
     linear-gradient(var(--deep), var(--night)); overflow: hidden; }
-.hero .wrap { padding-top: 36px; padding-bottom: 48px; display: grid; gap: 28px 52px; align-items: start;
-  grid-template: "intro field" auto "moves field" 1fr / minmax(0, 1fr) minmax(0, 1.28fr); }
+.hero .wrap { padding-top: 52px; padding-bottom: 60px; display: grid; gap: 40px 64px; align-items: start;
+  grid-template: "intro field" auto "moves field" 1fr / minmax(0, 1fr) minmax(0, 1.5fr); }
 .intro { grid-area: intro; } .field { grid-area: field; } .best { grid-area: moves; }
-.intro p { color: var(--mint); margin: 16px 0 0; max-width: 46ch; }
-.intro .lead { color: var(--chalk); font-size: 1.16rem; }
-.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.links a { padding: 10px 20px; border-radius: 6px; font-weight: 650; text-decoration: none; color: var(--chalk); border: 2px solid rgb(255 255 255 / .35); }
-.links a.first { background: var(--yellow); border-color: var(--yellow); color: #1c1a08; }
-.links a:hover { border-color: #fff; }
+.intro p { color: var(--mint); margin: 20px 0 0; max-width: 36ch; }
+.intro .lead { color: var(--chalk); font-size: 1.22rem; line-height: 1.5; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 26px; }
+.links a { color: var(--chalk); font-weight: 650; text-underline-offset: 5px; text-decoration-color: rgb(255 255 255 / .4); }
+.links a.first { background: var(--yellow); color: #1c1a08; padding: 12px 22px; border-radius: 8px; text-decoration: none; }
+.links a:hover { text-decoration-color: currentColor; }
 
+.intro .small { font-size: .9rem; max-width: 44ch; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; }
 .numbers { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; color: var(--mint); font-size: .84rem; line-height: 1.2; }
 .numbers b { display: block; font: 700 1.9rem/1 var(--wide); font-stretch: condensed; color: var(--chalk); font-variant-numeric: tabular-nums; }
 .numbers li:first-child b { color: var(--yellow); }
 .pitch { position: relative; padding: 30px 0 32px; margin-top: 20px; }
-.grass { position: absolute; inset: -42% 1% 0; transform: perspective(1500px) rotateX(38deg); transform-origin: 50% 100%; border-radius: 8px;
-  background: repeating-linear-gradient(#2f9150 0 12.5%, #28824a 12.5% 25%); box-shadow: 0 26px 60px rgb(0 0 0 / .45); }
-.grass::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: radial-gradient(75% 60% at 50% 25%, rgb(255 255 255 / .2), transparent); }
+.grass { position: absolute; inset: -54% 1% 0; transform: perspective(1500px) rotateX(38deg); transform-origin: 50% 100%; border-radius: 8px;
+  background: repeating-linear-gradient(#26794a 0 12.5%, #227143 12.5% 25%); box-shadow: 0 26px 60px rgb(0 0 0 / .45); }
+.grass::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: radial-gradient(75% 60% at 50% 25%, rgb(255 255 255 / .12), transparent); }
 .grass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .row { position: relative; display: flex; justify-content: center; gap: 1.2%; margin-bottom: 24px; }
 .row:last-child { margin-bottom: 0; }
-.player { flex: 0 1 116px; min-width: 0; text-align: center; font-size: .82rem; line-height: 1.25; }
+.player { flex: 0 1 124px; min-width: 0; text-align: center; font-size: .92rem; line-height: 1.25; color: #fff; }
 .shirt { display: block; margin: 0 auto; }
-.top { position: relative; width: 74px; margin: 0 auto -3px; }
+.top { position: relative; width: 74px; margin: 0 auto 13px; }
 .top .shirt { width: 74px; height: 68px; filter: drop-shadow(0 5px 4px rgb(0 0 0 / .32)); }
-.captain { position: absolute; right: -7px; top: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: #1c1a08; font-weight: 800; font-size: .82rem; line-height: 24px; }
-.name { position: relative; background: #fff; color: #14201a; font-weight: 700; padding: 3px 5px; border-radius: 5px 5px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.match { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; background: var(--night); color: var(--mint); padding: 3px 8px; border-radius: 0 0 5px 5px; white-space: nowrap; }
-.match b { font: 700 1.08rem/1.2 var(--wide); color: #fff; font-variant-numeric: tabular-nums; }
-.new .name { background: var(--yellow); }
+.captain { position: absolute; right: -6px; top: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: #1c1a08; font-weight: 800; font-size: .82rem; line-height: 24px; }
+.name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match { font-size: .8rem; color: #d3ebdb; }
+.points { position: absolute; left: 50%; bottom: -11px; translate: -50% 0; min-width: 44px; padding: 2px 7px; border-radius: 12px; background: #fff; color: #14201a; font: 700 1.06rem/1.2 var(--wide); font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgb(0 0 0 / .25); }
+.new .name { color: var(--yellow); }
+.new .points { background: var(--yellow); }
 .new { animation: arrive .45s cubic-bezier(.2, .9, .3, 1.25); }
 @keyframes arrive { from { transform: translateY(-26px) scale(.86); opacity: 0; } }
-.bench { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; margin-top: 18px; padding: 12px 16px; border-radius: 8px; background: rgb(0 0 0 / .24); }
-.bench > h3 { color: var(--mint); font-size: 1.05rem; }
-.bench > div { display: flex; justify-content: space-around; gap: 6px; }
-.bench .top, .bench .top .shirt { width: 46px; height: 42px; }
+.bench { margin-top: 26px; }
+
+.bench > div { display: flex; justify-content: center; gap: 1.2%; }
+.bench .top, .bench .top .shirt { width: 52px; height: 48px; }
+.bench .shirt { opacity: .8; }
 
 .best > p { color: var(--mint); font-size: .93rem; margin: 6px 0 0; }
-.moves { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 7px; }
-.move { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; text-align: left;
-  color: var(--chalk); background: rgb(255 255 255 / .08); border: 2px solid transparent; border-radius: 8px; padding: 8px 14px 8px 10px; transition: background .15s; }
-.move:hover { background: rgb(255 255 255 / .15); }
-.move[aria-pressed="true"] { border-color: var(--yellow); background: rgb(255 210 63 / .13); }
+.moves { list-style: none; margin: 14px 0 0; padding: 0; }
+.move { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; text-align: left; color: var(--chalk);
+  background: none; border: 0; border-top: 1px solid rgb(255 255 255 / .16); padding: 13px 4px; transition: padding .18s, background .18s; }
+.move:hover { background: rgb(255 255 255 / .06); }
+.move[aria-pressed="true"] { background: rgb(255 210 63 / .14); padding-left: 14px; padding-right: 14px; border-radius: 8px; border-color: transparent; }
 .swap { display: flex; align-items: center; }
 .swap .shirt { width: 38px; height: 35px; }
-.swap .shirt:first-child { opacity: .5; margin-right: -8px; }
+.swap .shirt:first-child { filter: brightness(.55) saturate(.7); margin-right: -12px; }
 .move strong { display: block; line-height: 1.25; }
 .move small { color: var(--mint); font-size: .84rem; }
 .gain { font: 700 1.75rem/1 var(--wide); color: var(--yellow); font-variant-numeric: tabular-nums; }
 
 /* The rest of the page */
-section { padding: 72px 0 0; }
+section { padding: 96px 0 0; }
 section > .soft { margin-top: 10px; }
 .asking { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 26px; }
 .tabs { display: grid; }
-.tabs button { background: none; border: 0; border-left: 4px solid var(--line); padding: 13px 16px; text-align: left; font-weight: 600; color: var(--soft); }
-.tabs button:hover { color: var(--ink); border-color: var(--soft); }
-.tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--card); }
-.question { background: var(--chat); border-radius: 18px 18px 4px 18px; padding: 12px 20px; width: fit-content; max-width: 85%; margin: 0 0 14px auto; font-weight: 600; }
-.reply { background: var(--card); border-radius: 18px 18px 18px 4px; padding: 24px 28px; box-shadow: 0 1px 2px rgb(10 47 30 / .1), 0 12px 32px rgb(10 47 30 / .07); }
-.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; font-size: .84rem; }
-.steps li { border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; color: var(--soft); }
+.tabs button { background: none; border: 0; border-bottom: 1px solid var(--line); padding: 15px 2px; text-align: left; font-weight: 600; color: var(--soft); }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+
+.reply { background: var(--card); border-radius: 14px; padding: 32px 36px; box-shadow: 0 1px 2px rgb(10 47 30 / .08), 0 16px 40px rgb(10 47 30 / .06); }
+.steps { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .86rem; }
+.steps li { color: var(--soft); }
+.steps li:first-child::before { content: none; }
 .steps li::before { content: "✓ "; color: var(--accent); font-weight: 800; }
-.answer > :first-child { font-size: 1.16rem; line-height: 1.45; font-weight: 600; }
+.answer > :first-child { font-size: 1.4rem; line-height: 1.38; font-weight: 600; max-width: 44ch; margin-bottom: 16px; }
 .answer p, .answer ul { margin: 0 0 13px; max-width: 78ch; }
 .answer ul { padding-left: 20px; } .answer li { margin-bottom: 4px; } .answer li::marker { color: var(--accent); }
+#all-clubs { margin: 14px 0 0 4px; }
+.more { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
 .answer h3 { font-size: 1.15rem; margin: 18px 0 6px; }
 .rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
 .rules li { margin-bottom: 6px; max-width: 80ch; }
 
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin: 22px 0 10px; }
-.sides { display: inline-flex; border-radius: 8px; padding: 4px; background: var(--line); }
+.sides { display: inline-flex; border-radius: 9px; padding: 3px; background: var(--line); }
 .sides button { border: 0; background: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; }
 .sides button[aria-pressed="true"] { background: var(--accent); color: var(--page); }
 .key { display: flex; align-items: center; gap: 3px; font-size: .86rem; color: var(--soft); }
@@ -116,15 +122,16 @@ section > .soft { margin-top: 10px; }
 .scroll { overflow-x: auto; }
 table { border-collapse: separate; width: 100%; font-size: .92rem; }
 th { text-align: left; font-weight: 650; white-space: nowrap; }
-.grid { border-spacing: 3px; }
+.grid { border-spacing: 4px; }
 .grid thead th { font: 700 1.05rem/1.2 var(--wide); color: var(--soft); padding: 4px 12px; }
 .grid thead th:first-child { padding-left: 0; }
 .grid tbody th { position: sticky; left: 0; background: var(--page); padding: 0 14px 0 0; z-index: 1; }
 .club { display: flex; align-items: center; gap: 9px; } .club .shirt { width: 27px; height: 25px; margin: 0; }
 .grid td { padding: 0; min-width: 104px; }
-.cell { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 5px; color: var(--on-diff); }
+.cell { display: flex; justify-content: center; padding: 8px 10px; border-radius: 6px; color: var(--on-diff); }
+.cell small { margin-left: 7px; font-size: .78rem; opacity: .72; align-self: center; }
 .cell + .cell { margin-top: 3px; }
-.cell b { font: 700 1.08rem/1.2 var(--wide); }
+
 .cell.none { color: var(--soft); }
 .d1 { background: var(--d1); } .d2 { background: var(--d2); } .d3 { background: var(--d3); } .d4 { background: var(--d4); } .d5 { background: var(--d5); }
 
@@ -151,11 +158,10 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
 }
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; } .hero .wrap { padding-top: 28px; } section { padding-top: 56px; }
-  .grass { inset: -14% 0 0; transform: perspective(1500px) rotateX(24deg); } .row { margin-bottom: 14px; } .player { font-size: .7rem; } .name { padding: 2px 3px; }
+  .grass { inset: -14% -8px 0; transform: perspective(1500px) rotateX(24deg); } .row { margin-bottom: 18px; } .player { font-size: .78rem; } .match { font-size: .72rem; } .points { font-size: .92rem; min-width: 38px; }
   .top, .top .shirt { width: 50px; height: 46px; } .captain { width: 20px; height: 20px; line-height: 20px; }
-  .match { flex-direction: column; align-items: center; gap: 0; padding: 2px 3px; }
   .sides button { padding: 8px 10px; font-size: .88rem; }
-  .bench { grid-template-columns: 1fr; gap: 8px; padding: 12px 8px; } .reply { padding: 18px; }
+  .bench .top, .bench .top .shirt { width: 42px; height: 39px; } .reply { padding: 22px; } .answer > :first-child { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
 </style>
@@ -165,25 +171,24 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
   <div class="wrap">
     <div class="intro">
       <h1>FPL Assistant</h1>
-      <p class="lead">It works out how many points each player can be expected to get, tries every allowed transfer, and lets Claude explain what to do.</p>
-      <p id="about"></p>
+      <p class="lead">Finds your best transfer in Fantasy Premier League, and lets Claude explain why.</p>
       <div class="links"><a class="first" href="https://github.com/KristofferM1996/fpl-assistant">See the code on GitHub</a><a href="#ask" id="to-ask">Read Claude's answers</a></div>
+      <p id="about" class="small"></p>
     </div>
     <div class="field">
       <div class="head"><h3 id="team-title"></h3><ul class="numbers" id="numbers"></ul></div>
       <div class="pitch">
-        <div class="grass"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" aria-hidden="true">
+        <div class="grass"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="2" aria-hidden="true">
           <g><path vector-effect="non-scaling-stroke" d="M3 3H97V97H3z"/><path vector-effect="non-scaling-stroke" d="M24 3V27H76V3M38 3V12H62V3"/><path vector-effect="non-scaling-stroke" d="M40 27Q50 37 60 27M34 97Q50 72 66 97"/></g>
         </svg></div>
         <div id="pitch"></div>
       </div>
-      <div class="bench"><h3>Bench</h3><div id="bench"></div></div>
+      <div class="bench"><div id="bench" aria-label="Bench"></div></div>
     </div>
     <div class="best">
       <h2>Best transfers</h2>
       <p id="moves-text"></p>
       <ul class="moves" id="moves"></ul>
-      <p>This is a forecast, and single matches are mostly luck. With a small gain it is just as good to save the transfer.</p>
     </div>
   </div>
 </header>
@@ -198,12 +203,13 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
   </section>
   <section>
     <h2>Who has the easiest matches?</h2>
-    <p class="soft">The same match can be good for a forward and bad for a defender, so there are two ratings. They come from the chances the opponent has created and given away this season.</p>
+    <p class="soft">From 1, the easiest, to 5. A match can be good for a forward and bad for a defender, so there are two ratings.</p>
     <div class="bar">
       <div class="sides" id="sides"></div>
       <div class="key">Easiest <span class="d1">1</span><span class="d2">2</span><span class="d3">3</span><span class="d4">4</span><span class="d5">5</span> Hardest</div>
     </div>
     <div class="scroll"><table class="grid" id="grid"></table></div>
+    <button class="more" id="all-clubs" type="button">Show all clubs</button>
   </section>
   <div class="two">
     <section>
@@ -276,7 +282,8 @@ function playerCard(p, captain) {
   if (captain) { const c = el("span", "captain", "C"); c.title = "Captain, who counts twice"; top.append(c); }
   const next = p.next_fixtures.map((line, i) => `${line.replace("difficulty", "difficulty for him")}, ${p.expected_points[i].toFixed(1)} points`);
   card.title = [`${p.full_name}, ${p.price.toFixed(1)}m`, ...next, p.news].filter(Boolean).join("\n");
-  match.append(el("span", "", opponent(p.next_fixtures[0])), el("b", "", (p.expected_points[0] ?? 0).toFixed(1)));
+  match.textContent = opponent(p.next_fixtures[0]);
+  top.append(el("b", "points", (p.expected_points[0] ?? 0).toFixed(1)));
   card.append(top, el("div", "name", p.name), match);
   return card;
 }
@@ -295,16 +302,16 @@ function choose(group, chosen) {
   for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", button === chosen);
 }
 
-byId("about").textContent = (data.example ? `This is an example team with real data from ${day(data.data_from)}. ` : `Data from ${when(data.data_from)}. `)
-  + (data.gameweek ? `The deadline for gameweek ${data.gameweek} is ${when(data.deadline)}.` : "The season is over.");
+byId("about").textContent = (data.example ? `Example team, real data from ${day(data.data_from)}.` : `Data from ${when(data.data_from)}. `)
+  + (data.example ? "" : data.gameweek ? `The deadline for gameweek ${data.gameweek} is ${when(data.deadline)}.` : "The season is over.");
 byId("team-title").textContent = data.gameweek ? `Best line-up for gameweek ${data.gameweek}` : "The team";
 showTeam(data.team);
 
 byId("moves-text").textContent = data.transfers.length
-  ? `Expected gain over the next ${plural(data.ahead, "gameweek")}. Choose one to see the team with the new player.`
+  ? `Extra points expected over ${plural(data.ahead, "gameweek")}. Tap one to try it.`
   : "No transfer is expected to make the team better.";
 const clubs = Object.fromEntries([...data.team.starts, ...data.team.bench].map(p => [p.name, p.club]));
-byId("moves").append(...data.transfers.map(t => {
+byId("moves").append(...data.transfers.slice(0, 4).map(t => {
   const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
   button.type = "button"; button.setAttribute("aria-pressed", "false");
   swap.append(shirt(clubs[t.out]), shirt(t.club));
@@ -319,12 +326,12 @@ byId("moves").append(...data.transfers.map(t => {
 }));
 
 if (data.conversations.length) {
-  byId("ask-text").textContent = "These are real answers from Claude about the team above. The green ticks are what it looked up first.";
+  byId("ask-text").textContent = "Real answers from Claude about the team above.";
   const CHECKS = {
     get_my_team: "The team", get_players: "Player numbers", find_players: "Other players", get_fixtures: "Fixtures",
     suggest_transfers: "Best transfers", check_transfer: "Price and rules", search_rules: "The rule book",
   };
-  // Blank lines split the answer into parts, "- " starts a point, and a short line that ends with : is a heading
+  // Only the start of a long answer is shown at first. Blank lines split the answer into parts, "- " starts a point, and a short line that ends with : is a heading
   const answer = text => {
     const box = el("div", "answer");
     for (const line of text.split("\n").filter(l => l.trim())) {
@@ -333,14 +340,21 @@ if (data.conversations.length) {
         box.lastChild.append(el("li", "", line.slice(2)));
       } else box.append(/^.{1,60}:$/.test(line) ? el("h3", "", line.slice(0, -1)) : el("p", "", line));
     }
+    const parts = [...box.children], shown = parts[3]?.tagName === "H3" ? 3 : 4, rest = parts.slice(shown);
+    if (rest.length > 1) {
+      const more = el("button", "more", "Read the whole answer");
+      more.type = "button"; rest.forEach(part => { part.hidden = true; });
+      more.onclick = () => { rest.forEach(part => { part.hidden = false; }); more.remove(); };
+      box.append(more);
+    }
     return box;
   };
   const show = c => {
     const steps = el("ul", "steps"), rules = el("ol", "rules"), reply = el("div", "reply");
-    steps.append(...[...new Set(c.steps.map(s => CHECKS[s.split("(")[0]] ?? s))].map(s => el("li", "", s)));
+    steps.append(el("li", "", "Looked up first:"), ...[...new Set(c.steps.map(s => CHECKS[s.split("(")[0]] ?? s))].map(s => el("li", "", s)));
     rules.append(...c.sources.map(([address, quote], i) => el("li", "", `[${i + 1}] ${address}: ${quote}`)));
-    reply.append(steps, answer(c.text), ...(c.sources.length ? [rules] : []));
-    byId("talk").replaceChildren(el("p", "question", c.question), reply);
+    reply.append(answer(c.text), steps, ...(c.sources.length ? [rules] : []));
+    byId("talk").replaceChildren(reply);
   };
   byId("tabs").append(...data.conversations.map((c, i) => {
     const button = el("button", "", c.question);
@@ -351,7 +365,11 @@ if (data.conversations.length) {
   show(data.conversations[0]);
 } else byId("ask").hidden = byId("to-ask").hidden = true;
 
+let allClubs = data.fixtures.length <= 10, shownSide = "attack";
+byId("all-clubs").hidden = allClubs;
+byId("all-clubs").onclick = () => { allClubs = true; byId("all-clubs").hidden = true; showGrid(shownSide); };
 function showGrid(side) {
+  shownSide = side;
   const head = el("tr"), weeks = data.fixtures[0]?.gameweeks ?? [];
   head.append(el("th", "", "Club"), ...weeks.map(w => el("th", "", `GW${w.gameweek}`)));
   const ratings = club => club.gameweeks.flatMap(w => w.matches.map(m => m[side] ?? 3));
@@ -364,13 +382,15 @@ function showGrid(side) {
       const cell = el("td");
       cell.append(...(w.matches.length ? w.matches.map(m => {
         const match = el("div", `cell d${m[side] ?? 3}`, `${m.opponent} (${m.venue === "home" ? "H" : "A"})`);
-        match.append(el("b", "", m[side] ?? "?")); return match;
+        match.title = `${side === "attack" ? "Attack" : "Defence"} difficulty ${m[side] ?? "unknown"}`;
+        match.append(el("small", "", m[side] ?? "?")); return match;
       }) : [el("div", "cell none", "No match")]));
       return cell;
     }));
     return row;
   }));
   const thead = el("thead"); thead.append(head);
+  [...body.children].slice(allClubs ? 20 : 10).forEach(row => { row.hidden = true; });
   byId("grid").replaceChildren(thead, body);
 }
 byId("sides").append(...[["attack", "For midfielders and forwards"], ["defence", "For goalkeepers and defenders"]].map(([side, label], i) => {
