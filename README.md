@@ -15,11 +15,15 @@ I play Fantasy Premier League. Before each deadline I want to know who to sell, 
 
 [![Average points before and after, for each gameweek from 4 to 16. The points after are lower every time.](docs/crowd.png)](https://kristofferm1996.github.io/fpl-assistant/#crowd)
 
-**A forecast is hard to make much better than an average.** Mine misses by 2.4 points per player and match, and the season average by 2.5. From now on each forecast is saved in public before the deadline, so anyone can check it.
+**Form overpromises, and my forecast does not.** The players with the best season averages had 6.1 points per match, and got 4.0 in the next one. The players my forecast liked best were expected to get 4.6, and got 4.5. It had a smaller typical miss than the season average in 14 of 15 gameweeks.
+
+[![What was said and what the players got. My forecast follows the line for exactly right. The season average promises too much for the best players.](docs/forecast.png)](https://kristofferm1996.github.io/fpl-assistant/#test)
+
+A single match is still mostly luck: the typical miss is 3.1 points, against 3.25 for the average. Each forecast is now saved in public before the deadline, so anyone can check it.
 
 **Simple search won.** Combining keywords and vectors is often recommended. On my 30 test questions about the rules, vectors alone had the right rule among the first four in 87% of the cases, and the combination in 73%.
 
-[How I tested this](docs/details.md#does-it-pay-to-follow-the-crowd)
+How I tested [the crowd](docs/details.md#does-it-pay-to-follow-the-crowd), [the forecast](docs/details.md#how-good-is-the-forecast) and [the search](docs/details.md#how-well-does-the-rule-search-work).
 
 ## How it is built
 

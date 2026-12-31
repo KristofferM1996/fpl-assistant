@@ -105,15 +105,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gain { font: 700 1.75rem/1 var(--wide); color: var(--yellow); font-variant-numeric: tabular-nums; }
 
 /* The rest of the page */
-section { padding: 96px 0 0; }
-section > .soft { margin-top: 10px; }
+section { padding: 88px 0; }
+section:nth-of-type(odd) { background: var(--card); --ground: var(--card); }
+section:nth-of-type(even) { --ground: var(--page); }
+h2 + .soft { margin-top: 12px; font-size: 1.08rem; }
 .asking { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 26px; }
 .tabs { display: grid; }
 .tabs button { background: none; border: 0; border-bottom: 1px solid var(--line); padding: 15px 2px; text-align: left; font-weight: 600; color: var(--soft); }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
 
-.reply { background: var(--card); border-radius: 14px; padding: 32px 36px; box-shadow: 0 1px 2px rgb(10 47 30 / .08), 0 16px 40px rgb(10 47 30 / .06); }
+.reply { background: var(--page);  border-radius: 14px; padding: 32px 36px; box-shadow: 0 1px 2px rgb(10 47 30 / .08), 0 16px 40px rgb(10 47 30 / .06); }
 .steps { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 22px 0 0; padding: 16px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .86rem; }
 .steps li { color: var(--soft); }
 .steps li:first-child::before { content: none; }
@@ -128,14 +130,26 @@ section > .soft { margin-top: 10px; }
 .rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
 .rules li { margin-bottom: 6px; max-width: 80ch; }
 
-.crowd { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px 64px; margin-top: 30px; }
-.crowd figure { margin: 0; }
-.crowd svg:not(.shirt) { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
-.crowd svg text { fill: var(--soft); font: 14px system-ui, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
-.crowd svg .axis { stroke: var(--line); }
-.crowd svg .fall { stroke: var(--soft); stroke-width: 2; opacity: .55; }
-.crowd svg .before { fill: var(--page); stroke: var(--soft); stroke-width: 2.5; }
-.crowd svg .after { fill: var(--accent); }
+.opening { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 28px 64px; align-items: start; }
+.swing { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.swing div { font-size: .95rem; color: var(--soft); max-width: 15ch; line-height: 1.35; }
+.swing b { display: block; font: 700 clamp(4.2rem, 8vw, 6rem)/.86 var(--wide); letter-spacing: -.02em; color: var(--soft); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.swing div:last-child b { color: var(--accent); }
+.swing > span { font-size: 2.6rem; line-height: 1; color: var(--soft); padding-top: 20px; }
+.crowd { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px 64px; margin-top: 44px; }
+figure { margin: 0; }
+.chart { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
+.chart text { fill: var(--soft); font: 14px system-ui, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.chart .axis { stroke: var(--line); }
+.chart .fall { stroke: var(--soft); stroke-width: 2; opacity: .55; }
+.chart .before { fill: var(--ground); stroke: var(--soft); stroke-width: 2.5; }
+.chart .after { fill: var(--accent); stroke: var(--ground); stroke-width: 2; }
+.chart .perfect { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 3 5; }
+.chart .path { fill: none; stroke: var(--accent); stroke-width: 2.5; } .chart .path.before { stroke: var(--soft); stroke-width: 2; opacity: .7; }
+.chart .strong { fill: var(--ink); font-weight: 650; }
+.chart .after, .chart .fall { transition: transform .7s cubic-bezier(.3, .8, .3, 1); }
+.chart.wait .after { transform: translateY(var(--rise)); } .chart.wait .fall { transform: scaleY(0); }
+.tip { position: absolute; z-index: 5; pointer-events: none; padding: 8px 12px; border-radius: 8px; background: var(--ink); color: var(--page); font-size: .88rem; line-height: 1.4; white-space: pre-line; box-shadow: 0 6px 20px rgb(0 0 0 / .25); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: .9rem; color: var(--soft); }
 .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; }
 .legend .before::before { border: 2.5px solid var(--soft); } .legend .after::before { background: var(--accent); }
@@ -146,7 +160,11 @@ section > .soft { margin-top: 10px; }
 .rushes strong { display: block; line-height: 1.25; } .rushes small { color: var(--soft); font-size: .86rem; }
 .rushes .change { font: 700 1.3rem/1 var(--wide); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rushes .change span { color: var(--soft); font-weight: 400; }
-.verdict { margin-top: 34px; padding-left: 22px; border-left: 4px solid var(--accent); }
+.verdict { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 24px 64px; align-items: center; margin-top: 48px; padding-top: 34px; border-top: 1px solid var(--line); }
+.verdict h3 { font-size: 1.6rem; }
+.bars { margin: 0; } .bars dt { font-size: .92rem; color: var(--soft); } .bars dt:not(:first-child) { margin-top: 12px; }
+.bars dd { display: flex; align-items: center; gap: 10px; margin: 4px 0 0; font: 700 1.4rem/1 var(--wide); font-variant-numeric: tabular-nums; }
+.bars i { height: 18px; border-radius: 0 4px 4px 0; background: var(--soft); opacity: .6; } .bars dd:nth-of-type(1) i { background: var(--accent); opacity: 1; }
 .verdict p { margin: 8px 0 0; max-width: 74ch; } .verdict a { color: var(--accent); }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin: 22px 0 10px; }
 .sides { display: inline-flex; border-radius: 9px; padding: 3px; background: var(--line); }
@@ -160,7 +178,7 @@ th { text-align: left; font-weight: 650; white-space: nowrap; }
 .grid { border-spacing: 4px; }
 .grid thead th { font: 700 1.05rem/1.2 var(--wide); color: var(--soft); padding: 4px 12px; }
 .grid thead th:first-child { padding-left: 0; }
-.grid tbody th { position: sticky; left: 0; background: var(--page); padding: 0 14px 0 0; z-index: 1; }
+.grid tbody th { position: sticky; left: 0; background: var(--ground); padding: 0 14px 0 0; z-index: 1; }
 .club { display: flex; align-items: center; gap: 9px; } .club .shirt { width: 27px; height: 25px; margin: 0; }
 .grid td { padding: 0; min-width: 104px; }
 .cell { display: flex; justify-content: center; padding: 8px 10px; border-radius: 6px; color: var(--on-diff); }
@@ -170,44 +188,44 @@ th { text-align: left; font-weight: 650; white-space: nowrap; }
 .cell.none { color: var(--soft); }
 .d1 { background: var(--d1); } .d2 { background: var(--d2); } .d3 { background: var(--d3); } .d4 { background: var(--d4); } .d5 { background: var(--d5); }
 
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; padding-top: 80px; padding-bottom: 80px; }
-.two section { padding: 0; }
-.how { list-style: none; margin: 24px 0 0; padding: 0; }
-.how li { position: relative; padding: 0 0 22px 30px; border-left: 3px solid var(--accent); margin-left: 8px; }
-.how li:last-child { padding-bottom: 0; border-color: transparent; }
-.how li::before { content: ""; position: absolute; left: -10px; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--page); border: 4px solid var(--accent); }
-.how p { margin: 3px 0 0; color: var(--soft); }
-#test-text { margin-top: 24px; }
+.trust { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 64px; margin-top: 34px; align-items: start; }
+section#built { background: linear-gradient(var(--deep), var(--night)); color: var(--chalk); }
+.how { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
+.how li { border-top: 3px solid var(--yellow); padding-top: 16px; }
+.how h3 { font-size: 1.5rem; }
+.how p { margin: 8px 0 12px; color: var(--mint); }
+.how .tech { color: var(--chalk); font-weight: 650; margin: 0 0 6px; } .how a { color: var(--yellow); font-weight: 650; text-underline-offset: 4px; }
 .plain { border-spacing: 0; margin-top: 10px; }
 .plain td, .plain th { border-bottom: 1px solid var(--line); padding: 12px 8px; }
 .plain td { text-align: right; font: 700 1.35rem/1 var(--wide); font-variant-numeric: tabular-nums; color: var(--soft); }
 .plain thead th { white-space: normal; font-size: .84rem; font-weight: 500; color: var(--soft); vertical-align: bottom; }
 .plain thead th:not(:first-child) { text-align: right; }
-.plain tr.best td { color: var(--accent); font-size: 1.8rem; }
-#weeks-title, #record-title { margin-top: 30px; }
+.plain tr.best td { color: var(--accent); }
+#record-title { margin-top: 30px; }
 #record-text { margin-top: 6px; }
+#trust-note { margin-top: 14px; font-size: .92rem; } #unseen { font-size: .92rem; }
 #record-text a { color: var(--accent); }
 .record { margin: 0; padding: 0; list-style: none; }
 .record li { border-top: 1px solid var(--line); padding: 9px 0; }
-.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); gap: 4px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(26px, 1fr)); gap: 3px; margin: 10px 0 14px; padding: 0; list-style: none; }
 .weeks li { padding: 5px 0; border-radius: 5px; text-align: center; font: 700 1rem/1.2 var(--wide); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 .weeks li.won { background: var(--accent); color: var(--page); box-shadow: none; }
-footer { background: var(--night); color: var(--mint); padding: 34px 0; }
+footer { background: var(--night); border-top: 1px solid rgb(255 255 255 / .12); color: var(--mint); padding: 34px 0; }
 footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); font-weight: 650; }
 [hidden] { display: none !important; }
 @media (max-width: 960px) {
   .hero .wrap { grid-template: "intro" "field" "moves" / minmax(0, 1fr); gap: 32px; }
-  .asking, .two, .crowd { grid-template-columns: minmax(0, 1fr); } .two { gap: 56px; }
+  .asking, .opening, .crowd, .verdict, .trust { grid-template-columns: minmax(0, 1fr); } .how { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .wrap { padding: 0 16px; } .hero .wrap { padding-top: 28px; } section { padding-top: 56px; }
+  .wrap { padding: 0 16px; } .hero .wrap { padding-top: 28px; } section { padding: 56px 0; } .how { grid-template-columns: minmax(0, 1fr); }
   .grass { inset: -14% -8px 0; transform: perspective(1500px) rotateX(24deg); } .row { margin-bottom: 18px; } .player { font-size: .78rem; } .match { font-size: .72rem; } .points { font-size: .92rem; min-width: 38px; }
   .top, .top .shirt { width: 50px; height: 46px; } .captain { width: 20px; height: 20px; line-height: 20px; }
-  .crowd svg text { font-size: 23px; } .crowd svg .odd { display: none; }
+  .chart text { font-size: 23px; } .chart .odd { display: none; }
   .sides button { padding: 8px 10px; font-size: .88rem; }
   .bench .top, .bench .top .shirt { width: 42px; height: 39px; } .reply { padding: 22px; } .answer > :first-child { font-size: 1.2rem; }
 }
-@media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .new { animation: none; } .chart * { transition: none; } }
 </style>
 </head>
 <body>
@@ -237,23 +255,16 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
     </div>
   </div>
 </header>
-<main class="wrap">
-  <section id="ask">
-    <h2>Ask it anything about FPL</h2>
-    <p class="soft" id="ask-text"></p>
-    <div class="asking">
-      <div class="tabs" id="tabs"></div>
-      <div id="talk"></div>
-    </div>
-  </section>
-  <section id="crowd">
-    <h2>Should you buy who everyone else buys?</h2>
-    <p class="soft" id="crowd-text"></p>
+<main>
+  <section id="crowd"><div class="wrap">
+    <div class="opening"><div><h2>Should you buy who everyone else buys?</h2>
+    <p class="soft" id="crowd-text"></p></div>
+    <div class="swing" id="swing"></div></div>
     <div class="crowd">
       <figure>
-        <figcaption><h3>The 20 most bought players, each gameweek</h3>
+        <figcaption><h3>It happened again and again</h3>
           <div class="legend"><span class="before">3 gameweeks before</span><span class="after">3 gameweeks after</span></div></figcaption>
-        <svg id="crowd-chart" role="img"></svg>
+        <svg class="chart" id="crowd-chart" role="img"></svg>
       </figure>
       <div>
         <h3>The biggest rushes this season</h3>
@@ -261,9 +272,38 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
         <ul class="rushes" id="rushes"></ul>
       </div>
     </div>
-    <div class="verdict"><h3 id="verdict-title"></h3><p id="verdict"></p><p class="soft" id="crowd-source"></p></div>
-  </section>
-  <section>
+    <div class="verdict"><div><h3 id="verdict-title"></h3><p id="verdict"></p><p class="soft" id="crowd-source"></p></div><dl class="bars" id="twins"></dl></div>
+  </div></section>
+  <section id="test"><div class="wrap">
+    <h2>So can you trust a forecast?</h2>
+    <p class="soft" id="test-text"></p>
+    <div class="trust">
+      <figure>
+        <figcaption><h3>What it said, and what the players got</h3>
+          <div class="legend"><span class="after">My forecast</span><span class="before">Season average</span></div></figcaption>
+        <svg class="chart" id="trust-chart" role="img"></svg>
+        <p class="soft" id="trust-note"></p>
+      </figure>
+      <div>
+        <h3 id="weeks-title"></h3>
+        <ol class="weeks" id="weeks"></ol>
+        <p class="soft" id="unseen"></p>
+        <div class="scroll"><table class="plain" id="methods"></table></div>
+        <h3 id="record-title">Saved before each deadline</h3>
+        <p id="record-text"></p>
+        <ul class="record" id="record"></ul>
+      </div>
+    </div>
+  </div></section>
+  <section id="ask"><div class="wrap">
+    <h2>Then ask Claude why</h2>
+    <p class="soft" id="ask-text"></p>
+    <div class="asking">
+      <div class="tabs" id="tabs"></div>
+      <div id="talk"></div>
+    </div>
+  </div></section>
+  <section id="fixtures"><div class="wrap">
     <h2>Who has the easiest matches?</h2>
     <p class="soft">From 1, the easiest, to 5. A match can be good for a forward and bad for a defender, so there are two ratings.</p>
     <div class="bar">
@@ -272,29 +312,16 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
     </div>
     <div class="scroll" tabindex="0" role="region" aria-label="Fixtures"><table class="grid" id="grid"></table></div>
     <button class="more" id="all-clubs" type="button">Show all clubs</button>
-  </section>
-  <div class="two">
-    <section>
-      <h2>How it works</h2>
-      <ol class="how">
-        <li><h3>Fetches the numbers</h3><p>Every morning, GitHub Actions runs the Python program that reads the FPL API into a SQL database and publishes this page.</p></li>
-        <li><h3>Forecasts the points</h3><p>Each player's chances are weighed against the next opponent, home or away.</p></li>
-        <li><h3>Tries the transfers</h3><p>Every single transfer the rules and the budget allow is compared.</p></li>
-        <li><h3>Claude explains</h3><p>Claude can only read, through seven tools. It works in the terminal with the Claude API, or in Claude Code with MCP.</p></li>
-      </ol>
-    </section>
-    <section id="test">
-      <h2>Is the forecast any good?</h2>
-      <p id="test-text"></p>
-      <div class="scroll"><table class="plain" id="methods"></table></div>
-      <h3 id="weeks-title"></h3>
-      <ol class="weeks" id="weeks"></ol>
-      <p class="soft" id="unseen"></p>
-      <h3 id="record-title">Saved before each deadline</h3>
-      <p id="record-text"></p>
-      <ul class="record" id="record"></ul>
-    </section>
-  </div>
+  </div></section>
+  <section id="built"><div class="wrap">
+    <h2>How it is built</h2>
+    <ol class="how">
+      <li><h3>Fetch</h3><p class="tech">Python, REST API, GitHub Actions</p><p>Every morning the FPL API is read, checked and saved. The page you are looking at is made again.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/database.py">database.py</a></li>
+      <li><h3>Analyse</h3><p class="tech">SQL, Snowflake, SQLite</p><p>Snowflake holds the whole season for the big questions. A small local database answers the daily ones.</p><a href="https://github.com/KristofferM1996/fpl-assistant/tree/main/warehouse/sql">warehouse/sql</a></li>
+      <li><h3>Forecast</h3><p class="tech">Python, tested on past gameweeks</p><p>Each player's chances are weighed against the next opponent. Then every legal transfer is tried.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/forecast.py">forecast.py</a></li>
+      <li><h3>Explain</h3><p class="tech">Claude API, MCP, vector search</p><p>Claude looks up the numbers and rules with seven tools before it answers. It can only read.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/agent.py">agent.py</a></li>
+    </ol>
+  </div></section>
 </main>
 <footer><div class="wrap">
   <p>A hobby project by Kristoffer Martinsen, written with AI coding agents. <a href="https://github.com/KristofferM1996/fpl-assistant">See the code</a></p>
@@ -452,31 +479,54 @@ if (data.conversations.length) {
   show(data.conversations[0]);
 } else byId("ask").hidden = true;
 
+// Charts
+function draw(tag, values, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(values)) node.setAttribute(name, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+const tip = el("div", "tip"); tip.hidden = true; document.body.append(tip);
+function explain(node, text) {
+  node.addEventListener("pointerenter", () => {
+    tip.textContent = text; tip.hidden = false;
+    const at = node.getBoundingClientRect(), x = at.left + at.width / 2 - tip.offsetWidth / 2;
+    tip.style.left = `${scrollX + Math.max(8, Math.min(x, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${scrollY + at.top - tip.offsetHeight - 8}px`;
+  });
+  node.addEventListener("pointerleave", () => { tip.hidden = true; });
+}
+// The points fall when the chart comes into view. Without this they are simply in place
+function playWhenSeen(chart) {
+  if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  chart.classList.add("wait");
+  new IntersectionObserver((seen, watcher) => {
+    if (seen.some(s => s.isIntersecting)) { chart.classList.remove("wait"); watcher.disconnect(); }
+  }, { threshold: .3 }).observe(chart);
+}
+
 if (data.crowd) {
   const { weeks, bought, twins, bandwagons, matches, made } = data.crowd, fell = weeks.filter(w => w.after < w.before).length;
   const every = fell === weeks.length ? `all ${weeks.length}` : `${fell} of the ${weeks.length}`;
-  byId("crowd-text").textContent = `Not for the points you just saw. The players most managers bought had averaged ${bought.before.toFixed(1)} points per gameweek. Afterwards they averaged ${bought.after.toFixed(1)}. They fell in ${every} gameweeks I could test.`;
-  const ns = "http://www.w3.org/2000/svg", chart = byId("crowd-chart"), width = 640, height = 300, left = 30, floor = 262, top = 14;
-  const draw = (tag, values, text) => {
-    const node = document.createElementNS(ns, tag);
-    for (const [name, value] of Object.entries(values)) node.setAttribute(name, value);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
+  byId("crowd-text").textContent = `Not for the points you just saw. I followed the 20 most bought players in each gameweek, and they dropped in ${every} gameweeks I could test.`;
+  const big = (value, label) => { const box = el("div"); box.append(el("b", "", value.toFixed(1)), label); return box; };
+  const arrow = el("span", "", "→"); arrow.setAttribute("aria-hidden", "true");
+  byId("swing").append(big(bought.before, "points per gameweek before the rush"), arrow, big(bought.after, "points per gameweek after"));
+  const chart = byId("crowd-chart"), width = 640, height = 300, left = 30, floor = 262, top = 14;
   const most = Math.ceil(Math.max(...weeks.flatMap(w => [w.before, w.after]))), step = (width - left) / weeks.length;
   const y = points => floor - points / most * (floor - top);
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.setAttribute("aria-label", "Average points per gameweek before and after. " + weeks.map(w => `Gameweek ${w.gameweek}: ${w.before.toFixed(1)} and ${w.after.toFixed(1)}`).join(". "));
   for (let points = 0; points <= most; points += 2) chart.append(draw("line", { class: "axis", x1: left, x2: width, y1: y(points), y2: y(points) }), draw("text", { x: 0, y: y(points) + 5 }, points));
   weeks.forEach((w, i) => {
-    const x = left + step * (i + .5), group = draw("g", {});
-    group.append(draw("title", {}, `Gameweek ${w.gameweek}: ${w.before.toFixed(1)} before, ${w.after.toFixed(1)} after`),
-      draw("rect", { x: x - step / 2, y: 0, width: step, height, fill: "transparent" }),
-      draw("line", { class: "fall", x1: x, x2: x, y1: y(w.before), y2: y(w.after) }),
-      draw("circle", { class: "before", cx: x, cy: y(w.before), r: 6 }), draw("circle", { class: "after", cx: x, cy: y(w.after), r: 7 }),
-      draw("text", { x, y: height - 14, "text-anchor": "middle", class: i % 2 ? "odd" : "" }, w.gameweek));
+    const x = left + step * (i + .5), group = draw("g", {}), area = draw("rect", { x: x - step / 2, y: 0, width: step, height, fill: "transparent" });
+    group.append(draw("line", { class: "fall", x1: x, x2: x, y1: y(w.before), y2: y(w.after), style: `transform-origin: ${x}px ${y(w.before)}px` }),
+      draw("circle", { class: "after", cx: x, cy: y(w.after), r: 8, style: `--rise: ${y(w.before) - y(w.after)}px` }), draw("circle", { class: "before", cx: x, cy: y(w.before), r: 6 }),
+      draw("text", { x, y: height - 14, "text-anchor": "middle", class: i % 2 ? "odd" : "" }, w.gameweek), area);
+    explain(area, `Gameweek ${w.gameweek}\n${w.before.toFixed(1)} points before, ${w.after.toFixed(1)} after`);
     chart.append(group);
   });
+  playWhenSeen(chart);
   byId("rushes").append(...bandwagons.map(b => {
     const item = el("li"), text = el("span"), change = el("span", "change");
     text.append(el("strong", "", b.name), el("small", "", `Gameweek ${b.gameweek}, ${(b.net_bought / 1e6).toFixed(1)}m new owners`));
@@ -486,8 +536,12 @@ if (data.crowd) {
     return item;
   }));
   const lead = twins.crowd - twins.others;
-  byId("verdict-title").textContent = twins.low > 0 ? "Popular players still beat similar ones" : "Popular players did not clearly beat similar ones";
-  byId("verdict").textContent = `I compared each buy with players in the same position, form and price range that few people bought. The popular ones got ${Math.abs(lead).toFixed(1)} points ${lead > 0 ? "more" : "less"} per gameweek (95% range ${twins.low.toFixed(1)} to ${twins.high.toFixed(1)}). They also played a little more, which explains some of it.`;
+  byId("verdict-title").textContent = twins.low > 0 ? "But the crowd is not wrong" : "The crowd did not clearly know better";
+  byId("verdict").textContent = `A drop is normal after a very good run. So I also compared each buy with players in the same position, form and price range that few people bought. The popular ones got ${Math.abs(lead).toFixed(1)} points ${lead > 0 ? "more" : "less"} per gameweek (95% range ${twins.low.toFixed(1)} to ${twins.high.toFixed(1)}). They also played a little more, which explains some of it.`;
+  for (const [label, value] of [["Popular players", twins.crowd], ["Similar players few bought", twins.others]]) {
+    const row = el("dd"), line = el("i"); line.style.width = `${value / Math.max(twins.crowd, twins.others) * 75}%`;
+    row.append(line, value.toFixed(1)); byId("twins").append(el("dt", "", label), row);
+  }
   const link = el("a", "", "See the queries");
   link.href = "https://github.com/KristofferM1996/fpl-assistant/tree/main/warehouse/sql";
   byId("crowd-source").append(`${matches.toLocaleString("en-GB")} player matches, analysed with SQL in Snowflake on ${day(made)}. `, link);
@@ -529,29 +583,48 @@ byId("sides").append(...[["attack", "For midfielders and forwards"], ["defence",
 }));
 showGrid("attack");
 
-const { methods, weeks, unseen, unseen_from: unseenFrom } = data.backtest;
-if (methods.length) {
-  const best = methods.every(m => methods[0].miss <= m.miss && methods[0].order >= m.order);
-  byId("test-text").textContent = `I tested it on every gameweek from ${weeks[0].gameweek} to ${weeks.at(-1).gameweek}, with ${methods[0].count.toLocaleString("en-GB")} forecasts. For each gameweek it only got to see the matches before. `
-    + (best ? "It was better than two simple methods, but not by much, because a single match is mostly luck." : "It was not better than the simple methods on every measure.");
+const { methods, weeks, unseen, unseen_from: unseenFrom, said_and_got: groups } = data.backtest;
+if (methods.length && groups.length) {
+  const [mine, season] = groups, [said, got] = mine.at(-1), [seasonSaid, seasonGot] = season.at(-1);
+  const honest = Math.abs(said - got) < Math.abs(seasonSaid - seasonGot);
+  byId("test-text").textContent = `The players with the best season averages had ${seasonSaid.toFixed(1)} points per match, and got ${seasonGot.toFixed(1)} in the next one. The players my forecast liked best were expected to get ${said.toFixed(1)}, and got ${got.toFixed(1)}.`
+    + (honest ? " It looks at chances more than goals, and a few good matches do not decide." : "");
+  const chart = byId("trust-chart"), width = 640, height = 400, left = 34, right = 12, floor = 346, top = 12;
+  const most = Math.ceil(Math.max(...[mine, season].flat(2))), x = v => left + v / most * (width - left - right), y = v => floor - v / most * (floor - top);
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  chart.setAttribute("aria-label", [["Forecast", mine], ["Season average", season]].map(([name, g]) => `${name}: ` + g.map(([a, b]) => `said ${a.toFixed(1)}, got ${b.toFixed(1)}`).join("; ")).join(". "));
+  for (let v = 0; v <= most; v += 2) chart.append(draw("line", { class: "axis", x1: left, x2: width - right, y1: y(v), y2: y(v) }), draw("text", { x: 0, y: y(v) + 5 }, v), draw("text", { x: x(v), y: floor + 24, "text-anchor": "middle" }, v));
+  chart.append(draw("text", { x: width - right, y: height - 6, "text-anchor": "end", class: "strong" }, "Points it said"), draw("text", { x: left + 6, y: top + 6, class: "strong" }, "Points they got"),
+    draw("line", { class: "perfect", x1: x(0), y1: y(0), x2: x(most), y2: y(most) }), draw("text", { x: x(most * .8) - 12, y: y(most * .8), "text-anchor": "end" }, "Exactly right"));
+  for (const [name, kind, g] of [["Season average", "before", season], ["Forecast", "after", mine]]) {
+    chart.append(draw("polyline", { class: kind === "after" ? "path" : "path before", points: g.map(([a, b]) => `${x(a)},${y(b)}`).join(" "), style: "fill: none" }));
+    for (const [a, b] of g) {
+      const area = draw("circle", { cx: x(a), cy: y(b), r: 14, fill: "transparent" });
+      explain(area, `${name} said ${a.toFixed(1)}\nThe players got ${b.toFixed(1)}`);
+      chart.append(draw("circle", { class: kind, cx: x(a), cy: y(b), r: kind === "after" ? 8 : 6 }), area);
+    }
+  }
+  byId("trust-note").textContent = `${methods[0].count.toLocaleString("en-GB")} forecasts for gameweeks ${weeks[0].gameweek} to ${weeks.at(-1).gameweek}, made with only what was known before each one. Every dot is the average of about ${Math.round(methods[0].count / mine.length / 10) * 10}. A single match is still mostly luck.`;
+
+  const best = methods.every(m => methods[0].rmse <= m.rmse && methods[0].order >= m.order);
   const head = el("tr"), thead = el("thead"), body = el("tbody");
-  head.append(el("th", "", "Method"), el("th", "", "Average miss in points"), el("th", "", "Right order (1 is perfect, 0 is random)"));
+  head.append(el("th", "", "Method"), el("th", "", "Typical miss (RMSE)"), el("th", "", "Right order, from 0 to 1"));
   body.append(...methods.map(m => {
     const row = el("tr", m === methods[0] && best ? "best" : "");
-    row.append(el("th", "", m.name), el("td", "", m.miss.toFixed(2)), el("td", "", m.order.toFixed(2)));
+    row.append(el("th", "", m.name), el("td", "", m.rmse.toFixed(2)), el("td", "", m.order.toFixed(2)));
     return row;
   }));
   thead.append(head); byId("methods").append(thead, body);
-  const won = weeks.filter(w => w.miss[0] < w.miss[1]).length;
-  byId("weeks-title").textContent = `Closer than the season average in ${won} of ${plural(weeks.length, "gameweek")}`;
+  const won = weeks.filter(w => w.rmse[0] < w.rmse[1]).length;
+  byId("weeks-title").textContent = `Beat the season average in ${won} of ${plural(weeks.length, "gameweek")}`;
   byId("weeks").append(...weeks.map(w => {
-    const better = w.miss[0] < w.miss[1], item = el("li", better ? "won" : "", w.gameweek);
-    item.title = `Gameweek ${w.gameweek}: the forecast missed by ${w.miss[0].toFixed(2)}, the season average by ${w.miss[1].toFixed(2)}`;
-    item.setAttribute("aria-label", `Gameweek ${w.gameweek}: ${better ? "closer" : "not closer"}`);
+    const better = w.rmse[0] < w.rmse[1], item = el("li", better ? "won" : "", w.gameweek);
+    item.title = `Gameweek ${w.gameweek}: the forecast typically missed by ${w.rmse[0].toFixed(2)}, the season average by ${w.rmse[1].toFixed(2)}`;
+    item.setAttribute("aria-label", `Gameweek ${w.gameweek}: ${better ? "better" : "not better"}`);
     return item;
   }));
   byId("unseen").textContent = unseen.length
-    ? `I chose the settings on gameweeks 6 to 11. From gameweek ${unseenFrom}, which I had not used, it missed by ${unseen[0].toFixed(2)} and the season average by ${unseen[1].toFixed(2)}.` : "";
+    ? `I chose the settings on gameweeks 6 to 11. From gameweek ${unseenFrom}, which I had not used, the lead is smaller: ${unseen[0].toFixed(2)} against ${unseen[1].toFixed(2)}.`.replace("the lead is smaller", methods[1].rmse - methods[0].rmse > unseen[1] - unseen[0] && unseen[1] > unseen[0] ? "the lead is smaller" : "it was") : "";
 } else byId("test").hidden = true;
 
 if (data.record?.length) {
@@ -559,7 +632,7 @@ if (data.record?.length) {
   link.href = "https://github.com/KristofferM1996/fpl-assistant/commits/main/record/forecasts.json";
   byId("record-text").append("New forecasts are saved in public before the matches, and scored afterwards. ", link);
   byId("record").append(...data.record.slice(-5).reverse().map(w => el("li", "", w.result
-    ? `Gameweek ${w.gameweek}: missed by ${w.result.miss[0].toFixed(2)}, the season average by ${w.result.miss[1].toFixed(2)}`
+    ? `Gameweek ${w.gameweek}: typical miss ${w.result.rmse[0].toFixed(2)}, the season average ${w.result.rmse[1].toFixed(2)}`
     : `Gameweek ${w.gameweek}: ${w.count} forecasts saved on ${day(w.saved)}, waiting for the matches`)));
 } else byId("record-title").hidden = byId("record-text").hidden = true;
 </script>

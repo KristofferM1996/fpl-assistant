@@ -56,6 +56,10 @@ def _score(tools: Tools, record: dict) -> list[str]:
             "miss": [
                 round(sum(abs(a - g) for a, g in zip(actual, gs, strict=True)) / len(players), 3) for gs in guessed
             ],
+            "rmse": [
+                round((sum((a - g) ** 2 for a, g in zip(actual, gs, strict=True)) / len(players)) ** 0.5, 3)
+                for gs in guessed
+            ],
             "order": [round(correlation(ranks(gs), ranks(actual)), 3) for gs in guessed],
         }
         done.append(f"scored gameweek {number}")

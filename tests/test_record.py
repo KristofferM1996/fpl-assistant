@@ -37,6 +37,8 @@ def test_a_saved_forecast_is_scored_once_and_never_changed(fake, make, tmp_path)
     points = {str(r["player"]): r["points"] for r in rows}
     miss = sum(abs(points[p] - f[0]) for p, f in before["forecasts"].items()) / len(before["forecasts"])
     assert abs(after["result"]["miss"][0] - miss) < 0.001
+    squares = [(points[p] - f[0]) ** 2 for p, f in before["forecasts"].items()]
+    assert abs(after["result"]["rmse"][0] - (sum(squares) / len(squares)) ** 0.5) < 0.01
     assert "scored" not in update_record(tools, path, now + timedelta(days=4))
 
 

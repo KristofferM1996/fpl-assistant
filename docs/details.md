@@ -114,17 +114,28 @@ python -m warehouse report
 
 ## How good is the forecast?
 
-`python -m fpl backtest` goes back in time. For each gameweek it makes a forecast from the gameweeks before, and compares it with what happened. This is every gameweek from 4 to 17, with 2,846 forecasts for players who start regularly. Before gameweek 4 there are too few matches to forecast from.
+`python -m fpl backtest` goes back in time. For each gameweek it makes a forecast from the gameweeks before, and compares it with what happened. This is every gameweek from 4 to 18, with 3,050 forecasts for players who start regularly. Before gameweek 4 there are too few matches to forecast from.
 
-| Method | Average miss in points | Right order (rank correlation) |
-|---|---|---|
-| **Forecast** | **2.41** | **0.26** |
-| Average points this season | 2.50 | 0.20 |
-| Average points in the last 5 matches | 2.55 | 0.21 |
+| Method | Typical miss (RMSE) | Average miss | Right order (rank correlation) |
+|---|---|---|---|
+| **Forecast** | **3.10** | **2.42** | **0.25** |
+| Average points this season | 3.25 | 2.51 | 0.20 |
+| Average points in the last 5 matches | 3.31 | 2.56 | 0.20 |
 
-The forecast was closer than the season average in 10 of the 14 gameweeks.
+**Why RMSE comes first.** At first I only looked at the average miss. That is the wrong main measure for *expected* points. Most players get 1 or 2 points and a few get 15, so the average miss rewards a method that guesses low for everyone. RMSE is lowest for the true average, which is what the forecast tries to find. The forecast is best on both.
 
-I chose the settings on gameweeks 6 to 11, so the strictest test is gameweeks 12 to 17, which I had not used. There the lead is smaller: 2.35 against 2.38 and 2.47. That could be chance. A single match is mostly luck, which is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
+**Does 4.6 mean 4.6?** I sorted the forecasts from lowest to highest, split them into 8 equal groups, and compared what was said with what the players got.
+
+| | Lowest group | Middle (4th) | Highest group |
+|---|---|---|---|
+| **Forecast**: said, got | 2.1, 2.0 | 3.1, 3.1 | 4.6, 4.5 |
+| Season average: said, got | 1.3, 2.1 | 2.9, 3.0 | 6.1, 4.0 |
+
+The season average promises too much for players in form and too little for the others. This matters for transfers, because the gain is one expected number minus another.
+
+**The strictest test.** I chose the settings on gameweeks 6 to 11. Gameweeks 12 to 18 had not been used. There the lead is smaller, 3.08 against 3.15, and the forecast was better in 6 of the 7 gameweeks. The highest group was expected to get 4.6 and got 4.5. When I drew whole gameweeks at random 3,000 times, the forecast stayed ahead in more than 95% of the draws.
+
+A single match is mostly luck, which is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
 
 ### Saved before each deadline
 

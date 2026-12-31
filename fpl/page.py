@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fpl.backtest import FIRST_UNSEEN, backtest, by_week
+from fpl.backtest import FIRST_UNSEEN, backtest, by_week, rmse, said_and_got
 from fpl.database import query, sql
 from fpl.record import summary
 from fpl.team import best_line_up
@@ -85,6 +85,8 @@ def collect(tools: Tools) -> dict:
         after = [p for p in squad if p["full_name"] != option["out"]] + [new]
         transfers.append(option | {"in": new["full_name"], "team": _names(line_up(after))})
     history = query(tools.database, sql("history"))
+    weeks = by_week(history)
+    unseen = [w for w in weeks if w["gameweek"] >= FIRST_UNSEEN]
     return {
         "example": False,
         "gameweek": team["next_gameweek"],
@@ -99,11 +101,12 @@ def collect(tools: Tools) -> dict:
         "fixtures": tools.fixture_grid(6),
         "backtest": {
             "unseen_from": FIRST_UNSEEN,
-            "weeks": [{"gameweek": w["gameweek"], "miss": w["miss"]} for w in by_week(history)],
-            "unseen": [round(miss, 2) for _, miss, _, _ in backtest(history, FIRST_UNSEEN)],
+            "weeks": [{"gameweek": w["gameweek"], "rmse": [round(m, 3) for m in w["rmse"]]} for w in weeks],
+            "unseen": [round(m, 2) for m in rmse(unseen)],
+            "said_and_got": [[[round(v, 2) for v in g] for g in groups] for groups in said_and_got(history)],
             "methods": [
-                {"name": name, "miss": round(miss, 2), "order": round(order, 2), "count": count}
-                for name, miss, order, count in backtest(history)
+                {"name": name, "rmse": round(root, 2), "miss": round(miss, 2), "order": round(order, 2), "count": count}
+                for (name, miss, order, count), root in zip(backtest(history), rmse(weeks), strict=True)
             ],
         },
         "conversations": [],
