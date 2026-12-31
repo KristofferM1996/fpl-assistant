@@ -4,7 +4,7 @@ import pytest
 from fake_fpl import TEAM, player_id
 
 from fpl.api import FplApi
-from fpl.backtest import FIRST_TEST, backtest, correlation, ranks, report
+from fpl.backtest import FIRST_TEST, backtest, by_week, correlation, ranks, report
 from fpl.database import query, sql, update
 from fpl.forecast import Forecast, lost_for_goals
 from fpl.tools import ToolProblem
@@ -126,3 +126,11 @@ def test_a_database_from_an_older_version_is_built_again(fake, make):
     assert "event/1/live" in fake.asked
     assert f"entry/{TEAM}/history" in fake.asked  # the team is still known
     assert tools.suggest_transfers()["expected_points_without_transfer"] > 0
+
+
+def test_every_gameweek_with_enough_matches_before_it_is_tested(fake, make):
+    fake.play_until(14)
+    rows = history(make())
+    weeks = by_week(rows)
+    assert [w["gameweek"] for w in weeks] == list(range(FIRST_TEST, 15))
+    assert backtest(rows)[0][3] == sum(w["count"] for w in weeks)

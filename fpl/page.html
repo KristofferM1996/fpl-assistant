@@ -149,6 +149,10 @@ th { text-align: left; font-weight: 650; white-space: nowrap; }
 .plain thead th { white-space: normal; font-size: .84rem; font-weight: 500; color: var(--soft); vertical-align: bottom; }
 .plain thead th:not(:first-child) { text-align: right; }
 .plain tr.best td { color: var(--accent); font-size: 1.8rem; }
+#weeks-title { margin-top: 30px; }
+.weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); gap: 4px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.weeks li { padding: 5px 0; border-radius: 5px; text-align: center; font: 700 1rem/1.2 var(--wide); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.weeks li.won { background: var(--accent); color: var(--page); box-shadow: none; }
 footer { background: var(--night); color: var(--mint); padding: 34px 0; }
 footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); font-weight: 650; }
 [hidden] { display: none !important; }
@@ -225,6 +229,9 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <h2>Is the forecast any good?</h2>
       <p id="test-text"></p>
       <div class="scroll"><table class="plain" id="methods"></table></div>
+      <h3 id="weeks-title"></h3>
+      <ol class="weeks" id="weeks"></ol>
+      <p class="soft" id="unseen"></p>
     </section>
   </div>
 </main>
@@ -401,11 +408,11 @@ byId("sides").append(...[["attack", "For midfielders and forwards"], ["defence",
 }));
 showGrid("attack");
 
-const { first, last, methods } = data.backtest;
+const { methods, weeks, unseen, unseen_from: unseenFrom } = data.backtest;
 if (methods.length) {
   const best = methods.every(m => methods[0].miss <= m.miss && methods[0].order >= m.order);
-  byId("test-text").textContent = `I tested it on gameweeks ${first} to ${last}. For each of them it only got to see the gameweeks before. `
-    + (best ? "It was better than two simple methods, but only by a little, because a single match is mostly luck." : "It was not better than the simple methods on every measure.");
+  byId("test-text").textContent = `I tested it on every gameweek from ${weeks[0].gameweek} to ${weeks.at(-1).gameweek}, with ${methods[0].count.toLocaleString("en-GB")} forecasts. For each gameweek it only got to see the matches before. `
+    + (best ? "It was better than two simple methods, but not by much, because a single match is mostly luck." : "It was not better than the simple methods on every measure.");
   const head = el("tr"), thead = el("thead"), body = el("tbody");
   head.append(el("th", "", "Method"), el("th", "", "Average miss in points"), el("th", "", "Right order (1 is perfect, 0 is random)"));
   body.append(...methods.map(m => {
@@ -414,6 +421,16 @@ if (methods.length) {
     return row;
   }));
   thead.append(head); byId("methods").append(thead, body);
+  const won = weeks.filter(w => w.miss[0] < w.miss[1]).length;
+  byId("weeks-title").textContent = `Closer than the season average in ${won} of ${plural(weeks.length, "gameweek")}`;
+  byId("weeks").append(...weeks.map(w => {
+    const better = w.miss[0] < w.miss[1], item = el("li", better ? "won" : "", w.gameweek);
+    item.title = `Gameweek ${w.gameweek}: the forecast missed by ${w.miss[0].toFixed(2)}, the season average by ${w.miss[1].toFixed(2)}`;
+    item.setAttribute("aria-label", `Gameweek ${w.gameweek}: ${better ? "closer" : "not closer"}`);
+    return item;
+  }));
+  byId("unseen").textContent = unseen.length
+    ? `I chose the settings on gameweeks 6 to 11. From gameweek ${unseenFrom}, which I had not used, it missed by ${unseen[0].toFixed(2)} and the season average by ${unseen[1].toFixed(2)}.` : "";
 } else byId("test").hidden = true;
 </script>
 </body>

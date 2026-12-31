@@ -108,15 +108,17 @@ It cannot make a transfer or change your team.
 
 ## How good is the forecast?
 
-`python -m fpl backtest` goes back in time. For each gameweek it makes a forecast from the gameweeks before, and compares it with what happened. I chose the settings on gameweeks 6 to 11 and tested on 12 to 17, so the test is not on the same matches.
+`python -m fpl backtest` goes back in time. For each gameweek it makes a forecast from the gameweeks before, and compares it with what happened. This is every gameweek from 4 to 17, with 2,846 forecasts for players who start regularly. Before gameweek 4 there are too few matches to forecast from.
 
 | Method | Average miss in points | Right order (rank correlation) |
 |---|---|---|
-| **Forecast** | **2.35** | **0.22** |
-| Average points this season | 2.38 | 0.19 |
-| Average points in the last 5 matches | 2.47 | 0.21 |
+| **Forecast** | **2.41** | **0.26** |
+| Average points this season | 2.50 | 0.20 |
+| Average points in the last 5 matches | 2.55 | 0.21 |
 
-This is 1,224 forecasts for players who start regularly. The forecast was best on both measures, but only by a little, and six gameweeks could be chance. A single match is mostly luck. That is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
+The forecast was closer than the season average in 10 of the 14 gameweeks.
+
+I chose the settings on gameweeks 6 to 11, so the strictest test is gameweeks 12 to 17, which I had not used. There the lead is smaller: 2.35 against 2.38 and 2.47. That could be chance. A single match is mostly luck, which is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
 
 ## How well does the rule search work?
 

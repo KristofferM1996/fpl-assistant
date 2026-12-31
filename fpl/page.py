@@ -8,7 +8,7 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fpl.backtest import FIRST_TEST, backtest
+from fpl.backtest import FIRST_UNSEEN, backtest, by_week
 from fpl.database import query, sql
 from fpl.team import best_line_up
 from fpl.tools import Tools
@@ -88,8 +88,9 @@ def collect(tools: Tools) -> dict:
         "transfers": transfers,
         "fixtures": tools.fixture_grid(6),
         "backtest": {
-            "first": FIRST_TEST,
-            "last": max((r["gameweek"] for r in history), default=0),
+            "unseen_from": FIRST_UNSEEN,
+            "weeks": [{"gameweek": w["gameweek"], "miss": w["miss"]} for w in by_week(history)],
+            "unseen": [round(miss, 2) for _, miss, _, _ in backtest(history, FIRST_UNSEEN)],
             "methods": [
                 {"name": name, "miss": round(miss, 2), "order": round(order, 2), "count": count}
                 for name, miss, order, count in backtest(history)

@@ -2,13 +2,26 @@
 
 from fpl.forecast import RECENT, Forecast
 
-FIRST_TEST = 12  # the settings in forecast.py were chosen on the gameweeks before this
+FIRST_TEST = 4  # a player needs three matches before the forecast can be tested on him
+FIRST_UNSEEN = 12  # the settings in forecast.py were chosen on gameweeks 6 to 11
 REGULAR = 0.6  # played an hour in at least 3 of the last 5 matches
+METHODS = ("Forecast", "Average this season", f"Average last {RECENT}")
 
 
 def backtest(history: list[dict], first: int = FIRST_TEST) -> list[tuple[str, float, float, int]]:
     """For each method: name, average miss in points, rank correlation and number of forecasts."""
-    methods = {"Forecast": [], "Average this season": [], f"Average last {RECENT}": []}
+    weeks = by_week(history, first)
+    count = sum(w["count"] for w in weeks)
+    return [
+        (name, sum(w["miss"][i] for w in weeks) / len(weeks), sum(w["order"][i] for w in weeks) / len(weeks), count)
+        for i, name in enumerate(METHODS)
+        if weeks
+    ]
+
+
+def by_week(history: list[dict], first: int = FIRST_TEST) -> list[dict]:
+    """The average miss and rank correlation of every method in each gameweek."""
+    result = []
     for week in sorted({r["gameweek"] for r in history if r["gameweek"] >= first}):
         before = [r for r in history if r["gameweek"] < week]
         forecast = Forecast(before)
@@ -27,15 +40,16 @@ def backtest(history: list[dict], first: int = FIRST_TEST) -> list[tuple[str, fl
         if len(rows) < 2:
             continue
         actual = [points for points, _ in rows]
-        for i, results in enumerate(methods.values()):
-            guessed = [guesses[i] for _, guesses in rows]
-            miss = sum(abs(a - g) for a, g in zip(actual, guessed, strict=True)) / len(rows)
-            results.append((miss, correlation(ranks(guessed), ranks(actual)), len(rows)))
-    return [
-        (name, sum(r[0] for r in rs) / len(rs), sum(r[1] for r in rs) / len(rs), sum(r[2] for r in rs))
-        for name, rs in methods.items()
-        if rs
-    ]
+        guessed = list(zip(*(guesses for _, guesses in rows), strict=True))
+        result.append(
+            {
+                "gameweek": week,
+                "count": len(rows),
+                "miss": [sum(abs(a - g) for a, g in zip(actual, gs, strict=True)) / len(rows) for gs in guessed],
+                "order": [correlation(ranks(gs), ranks(actual)) for gs in guessed],
+            }
+        )
+    return result
 
 
 def ranks(values: list[float]) -> list[float]:
@@ -61,13 +75,20 @@ def correlation(a: list[float], b: list[float]) -> float:
 
 
 def report(history: list[dict]) -> str:
-    results = backtest(history)
-    if not results:
+    if not backtest(history):
         return f"There is nothing to test before gameweek {FIRST_TEST} has been played."
-    weeks = max(r["gameweek"] for r in history)
-    lines = [f"Gameweeks {FIRST_TEST} to {weeks}, {results[0][3]} forecasts for players who start regularly", ""]
-    lines.append(f"{'method':<22}{'average miss':>13}{'right order':>13}")
-    lines += [f"{name:<22}{miss:>13.2f}{order:>13.2f}" for name, miss, order, _ in results]
+    last = max(r["gameweek"] for r in history)
+    lines = []
+    for first, note in ((FIRST_TEST, ""), (FIRST_UNSEEN, ", which were not used to choose the settings")):
+        results = backtest(history, first)
+        if results:
+            lines += [
+                f"Gameweeks {first} to {last}{note}",
+                f"{results[0][3]} forecasts for players who start regularly",
+                "",
+            ]
+            lines.append(f"{'method':<22}{'average miss':>13}{'right order':>13}")
+            lines += [f"{name:<22}{miss:>13.2f}{order:>13.2f}" for name, miss, order, _ in results] + [""]
     return "\n".join(
-        [*lines, "", "Average miss is in points. Right order is 1 when the ranking is perfect and 0 when random."]
+        [*lines, "Average miss is in points. Right order is 1 when the ranking is perfect and 0 when random."]
     )
