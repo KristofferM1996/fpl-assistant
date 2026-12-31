@@ -17,7 +17,7 @@ from fpl.documents import Section
 MODEL = "BAAI/bge-small-en-v1.5"
 MODEL_FOLDER = Path.home() / ".cache" / "fpl-assistant"
 METHODS = ("keywords", "vectors", "hybrid")
-BEST_METHOD = "vectors"  # measured, see the README
+BEST_METHOD = "vectors"  # measured, see docs/details.md
 
 STOP_WORDS = frozenset(
     "a an and are as at be before by can do does for from get have how i if in is it my not of on or "

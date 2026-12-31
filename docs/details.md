@@ -92,7 +92,7 @@ FPL shows how many managers buy and sell each player, and what he scored. `pytho
 
 1. **Before and after.** [`crowd.sql`](../warehouse/sql/crowd.sql) takes the 20 most bought players in each gameweek and compares their points in the 3 gameweeks before with the 3 from the transfer on. They went from 6.28 to 4.11. The 20 most sold went from 2.69 to 2.87.
 2. **Similar players.** A drop is expected after a very good run, whoever buys the player. [`twins.sql`](../warehouse/sql/twins.sql) therefore finds players in the same gameweek and position, with almost the same form and price, that few people bought or sold. 173 of the 260 buys had at least one. The popular ones got 4.16 points per gameweek and the similar ones 3.46.
-3. **Luck.** Players in the same gameweek share luck, so I drew whole gameweeks at random 5,000 times. The lead was between 0.2 and 1.2 points in 95% of the draws.
+3. **Luck.** Players in the same gameweek share luck, so I drew whole gameweeks at random 5,000 times. The lead was between 0.2 and 1.2 points in 95% of the draws. The 3-gameweek periods overlap, so the real range is probably a little wider.
 4. **Other settings.** With only the 5 or 10 most bought, or with stricter limits for form and price, the lead was still between 0.6 and 0.9.
 
 The similar players had 212 minutes in the 3 gameweeks and the popular ones 238, so part of the lead is playing time. This is one half season, and it shows what happened, not why.

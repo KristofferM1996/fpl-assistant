@@ -15,7 +15,7 @@ I play Fantasy Premier League. Before each deadline I want to know who to sell, 
 
 [![Average points before and after, for each gameweek from 4 to 16. The points after are lower every time.](docs/crowd.png)](https://kristofferm1996.github.io/fpl-assistant/#crowd)
 
-**Form overpromises, and my forecast does not.** The players with the best season averages had 6.1 points per match, and got 4.0 in the next one. The players my forecast liked best were expected to get 4.6, and got 4.5. It had a smaller typical miss than the season average in 14 of 15 gameweeks.
+**Form overpromises, and my forecast does not.** The players with the best season averages had 6.1 points per match, and got 4.0 in the next one. The players my forecast liked best were expected to get 4.6, and got 4.5. It had a smaller typical miss than the season average in 14 of the 15 gameweeks from 4 to 18, though the lead is smaller in the gameweeks I had not used to choose the settings.
 
 [![What was said and what the players got. My forecast follows the line for exactly right. The season average promises too much for the best players.](docs/forecast.png)](https://kristofferm1996.github.io/fpl-assistant/#test)
 

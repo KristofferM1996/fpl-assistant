@@ -319,7 +319,7 @@ class Tools:
                 FROM squad AS s JOIN ({sql("players")}) AS p ON p.id = s.player ORDER BY s.slot""",
         )
         if not rows:
-            raise ToolProblem("The user has not added a team. It is done with: python -m fpl update --team NUMBER")
+            raise ToolProblem("No team has been added yet. Run: python -m fpl update --team NUMBER")
         return [p | {"selling_price": selling_price(p["bought_for"], p["price"])} for p in rows]
 
     def _find(self, names: list[str]) -> list[dict]:
