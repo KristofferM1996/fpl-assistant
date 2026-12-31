@@ -21,17 +21,31 @@ def test_the_page_has_the_team_transfers_and_fixtures(fake, make, monkeypatch):
     assert (len(data["team"]["starts"]), len(data["team"]["bench"])) == (11, 4)
     assert len(data["fixtures"]) == 6
     best = data["transfers"][0]
-    after = {p["name"] for p in best["team"]["starts"] + best["team"]["bench"]}
+    after = {*best["team"]["starts"], *best["team"]["bench"]}
     assert best["in"] in after
     assert best["out"] not in after
     assert len(after) == 15
+    assert after <= set(data["players"])
+
+
+def test_every_player_has_his_own_best_replacements(fake, make):
+    for place in (2, 7, 12):  # a better defender, midfielder and forward at club 6
+        fake.changes[player_id(6, place)] = {"extra_xg": 1.5}
+    tools = make()
+    options = tools.transfer_options(3, per_player=2)
+    outs = [o["out"] for o in options]
+    assert len(set(outs)) > 1
+    assert max(outs.count(o) for o in outs) <= 2
+    assert [o["gain"] for o in options] == sorted((o["gain"] for o in options), reverse=True)
+    best = tools.suggest_transfers()["suggestions"][0]
+    assert (options[0]["out"], options[0]["in"]["full_name"]) == (best["out_full_name"], best["in_full_name"])
 
 
 def test_text_from_fpl_cannot_become_code_on_the_page(fake, make):
     fake.changes[fake.squad[0]] = {"news": "</script><script>alert(1)</script>"}
     html = render(collect(make()))
     assert "<script>alert" not in html
-    assert any(p["news"] and "alert" in p["news"] for p in shown(html)["team"]["starts"] + shown(html)["team"]["bench"])
+    assert any(p["news"] and "alert" in p["news"] for p in shown(html)["players"].values())
 
 
 def test_the_example_neither_shows_nor_changes_the_real_team(fake, make, tmp_path):

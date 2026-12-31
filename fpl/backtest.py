@@ -1,10 +1,9 @@
 """Tests the forecast on gameweeks that have been played, using only what was known before each of them."""
 
-from fpl.forecast import RECENT, Forecast
+from fpl.forecast import RECENT, Forecast, regular
 
 FIRST_TEST = 4  # a player needs three matches before the forecast can be tested on him
 FIRST_UNSEEN = 12  # the settings in forecast.py were chosen on gameweeks 6 to 11
-REGULAR = 0.6  # played an hour in at least 3 of the last 5 matches
 METHODS = ("Forecast", "Average this season", f"Average last {RECENT}")
 
 
@@ -29,7 +28,7 @@ def by_week(history: list[dict], first: int = FIRST_TEST) -> list[dict]:
         for row in (r for r in history if r["gameweek"] == week):
             past = forecast.players.get(row["player"], [])
             recent = past[-RECENT:]
-            if len(past) < 3 or sum(r["minutes"] >= 60 for r in recent) < REGULAR * len(recent):
+            if not regular(past):
                 continue
             guesses = (
                 forecast.points(row["player"], row["opponent"], row["home"]),

@@ -5,3 +5,5 @@ __pycache__/
 .env
 # Your own data. The database also remembers your team number.
 /data/
+# The example page, which GitHub Actions makes and publishes
+/site/

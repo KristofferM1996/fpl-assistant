@@ -4,7 +4,7 @@
 
 I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team, works out what every possible transfer is expected to give, and explains what it recommends.
 
-**[Open the example page](https://kristofferm1996.github.io/fpl-assistant/)**. Nothing to install. You can try the transfers, read real answers from Claude and see who has the easiest matches.
+**[Open the example page](https://kristofferm1996.github.io/fpl-assistant/)**. Nothing to install. Tap a player to see who should replace him, read real answers from Claude, and see who has the easiest matches. GitHub Actions updates it every morning.
 
 [![The best line-up on a pitch with expected points for each player, and the best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
 
@@ -15,7 +15,7 @@ flowchart LR
     forecast --> tools
     db --> tools[Seven read-only tools<br>Python and SQL]
     rules[The rules] -->|vector search| tools
-    tools --> page[Web page]
+    tools --> page[Web page<br>published daily by GitHub Actions]
     tools --> agent[Agent<br>Claude API]
     tools --> mcp[MCP server]
     agent --> me[Answer with the<br>checks it made]
@@ -120,6 +120,10 @@ The forecast was closer than the season average in 10 of the 14 gameweeks.
 
 I chose the settings on gameweeks 6 to 11, so the strictest test is gameweeks 12 to 17, which I had not used. There the lead is smaller: 2.35 against 2.38 and 2.47. That could be chance. A single match is mostly luck, which is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
 
+### Saved before each deadline
+
+A test on old matches can always be suspected of being tuned to look good. So from gameweek 19, GitHub Actions saves the forecasts in [`record/forecasts.json`](record/forecasts.json) before each deadline, and scores them when FPL has checked the points. The Git history shows when each one was made.
+
 ## How well does the rule search work?
 
 `python -m fpl evaluate` asks 30 questions the way players talk, such as "What does a hit cost?" and "How bad is getting sent off?".
@@ -151,7 +155,7 @@ The tests use a made-up FPL with six clubs, so they need no key. They also hide 
 
 ## Limits
 
-- The example page is a snapshot from 31 December 2026, and the answers on it were saved then. It does not ask Claude when you open it.
+- The numbers on the example page are updated every morning, but the answers from Claude were saved on 31 December 2026. The page does not ask Claude when you open it.
 - The forecast does not know about news from today, new signings, or who takes the penalties. A player who has been injured for a while looks worse than he is.
 - It suggests one transfer at a time, not two that only work together.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.

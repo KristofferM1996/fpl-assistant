@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import fpl
 from fpl.api import FplApi, FplError
@@ -25,6 +26,9 @@ def arguments() -> argparse.Namespace:
     commands.add_parser("chat", help="ask Claude several questions in a row")
     page = commands.add_parser("page", help="show your team, the best transfers and the fixtures as a web page")
     page.add_argument("--example", metavar="FILE", help="write the page for the example team to this file instead")
+    page.add_argument("--record", metavar="FILE", help="show the saved forecasts from this file on the example page")
+    record = commands.add_parser("record", help="save the forecast before a deadline, and score it afterwards")
+    record.add_argument("file", type=Path)
     commands.add_parser("backtest", help="test the forecast on gameweeks that have been played")
     commands.add_parser("evaluate", help="measure how often the right rule is found")
     answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
@@ -64,7 +68,11 @@ def run(args: argparse.Namespace) -> int:
     elif args.command == "page":
         from fpl.page import make_page
 
-        print(f"Saved {make_page(tools, args.example)}")
+        print(f"Saved {make_page(tools, args.example, args.record)}")
+    elif args.command == "record":
+        from fpl.record import update_record
+
+        print(update_record(tools, args.file))
     elif args.command == "transfers":
         print(show_transfers(tools.suggest_transfers(args.gameweeks)))
     elif args.command == "fixtures":

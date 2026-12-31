@@ -5,13 +5,14 @@ parameters and descriptions, so the descriptions are written for the model.
 """
 
 import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
 from fpl.database import query, sql
 from fpl.documents import Section
-from fpl.forecast import Forecast
+from fpl.forecast import Forecast, regular
 from fpl.search import SearchIndex
 from fpl.team import best_eleven, check_transfers, selling_price
 
@@ -99,21 +100,7 @@ class Tools:
         for the next five gameweeks, for up to six players. Use it to compare players."""
         if not 1 <= len(names) <= 6:
             raise ToolProblem("Give one to six names.")
-        fixtures = self._fixtures(5)
-        players = self._find(names)
-        expected = self._expected(players, 5)
-        return self._stamp(
-            {
-                "players": [
-                    self._show(p)
-                    | {
-                        "expected_points": _rounded(expected[p["id"]]),
-                        "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
-                    }
-                    for p in players
-                ]
-            }
-        )
+        return self._stamp({"players": self._with_forecast(self._find(names), 5)})
 
     def find_players(
         self,
@@ -170,33 +157,12 @@ class Tools:
         gain means that it is just as good to save the transfer. It does not know about news from today."""
         if not 1 <= gameweeks <= 8 or not 1 <= count <= 10:
             raise ToolProblem("Ask for 1 to 8 gameweeks and 1 to 10 suggestions.")
-        squad, facts = self._squad(), self._facts()
-        bank, free = int(facts["bank"]), int(facts["free_transfers"])
-        players = query(self.database, sql("players"))
-        expected = self._expected(players, gameweeks)
-
-        def total(team: list[dict]) -> float:
-            weeks = range(len(expected[team[0]["id"]]))
-            return sum(best_eleven([(p["position"], expected[p["id"]][w]) for p in team]) for w in weeks)
-
-        now = total(squad)
-        found = []
-        for out in squad:
-            rest = [p for p in squad if p is not out]
-            for new in players:
-                if (
-                    new["position"] == out["position"]
-                    and new["status"] == "a"
-                    and new["price"] <= out["selling_price"] + bank
-                    and sum(expected[new["id"]]) > sum(expected[out["id"]])
-                    and check_transfers(squad, [out], [new], bank, free)["allowed"]
-                ):
-                    found.append((total([*rest, new]) - now, out, new))
-        found.sort(key=lambda f: -f[0])
+        ranked = self._ranked_transfers(gameweeks)
+        expected, free, bank = ranked["expected"], ranked["free"], ranked["bank"]
         return self._stamp(
             {
                 "gameweeks": gameweeks,
-                "expected_points_without_transfer": round(now, 1),
+                "expected_points_without_transfer": round(ranked["now"], 1),
                 "free_transfers": free,
                 "points_deducted": 0 if free else 4,
                 "suggestions": [
@@ -211,7 +177,7 @@ class Tools:
                         "expected_points_out": _rounded(expected[out["id"]]),
                         "expected_points_in": _rounded(expected[new["id"]]),
                     }
-                    for gain, out, new in found[:count]
+                    for gain, out, new in ranked["found"][:count]
                 ],
             }
         )
@@ -239,7 +205,77 @@ class Tools:
         clubs = query(self.database, "SELECT * FROM clubs ORDER BY name")
         return [{"name": c["name"], "code": c["code"], "gameweeks": fixtures[c["id"]]} for c in clubs]
 
+    def transfer_options(self, gameweeks: int, per_player: int) -> list[dict]:
+        """The best replacements for every player in the squad, best first, when they make the team better."""
+        ranked = self._ranked_transfers(gameweeks)
+        options, count = [], Counter()
+        for gain, out, new in ranked["found"]:
+            if gain >= 0.05 and count[out["id"]] < per_player:
+                count[out["id"]] += 1
+                bank = (ranked["bank"] + out["selling_price"] - new["price"]) / 10
+                options.append({"out": out, "in": new, "gain": round(gain, 1), "bank": bank})
+        incoming = list({o["in"]["id"]: o["in"] for o in options}.values())
+        shown = {p["id"]: s for p, s in zip(incoming, self._with_forecast(incoming, gameweeks), strict=True)}
+        return [o | {"out": o["out"]["full_name"], "in": shown[o["in"]["id"]]} for o in options]
+
+    def next_forecasts(self) -> dict:
+        """What the forecast and the season average say about the next match of everyone who starts regularly.
+        Left out: players who may not play, and clubs with no match or two."""
+        rows = query(self.database, sql("history"))
+        matches = {club: weeks[0]["matches"] for club, weeks in self._fixtures(1).items() if weeks}
+        past = {}
+        for row in rows:
+            past.setdefault(row["player"], []).append(row)
+        players = [
+            p
+            for p in query(self.database, sql("players"))
+            if p["status"] == "a" and len(matches.get(p["club_id"], ())) == 1 and regular(past.get(p["id"], []))
+        ]
+        expected = self._expected(players, 1)
+        return {
+            p["id"]: (expected[p["id"]][0], sum(r["points"] for r in past[p["id"]]) / len(past[p["id"]]))
+            for p in players
+        }
+
     # What the tools above are made of
+
+    def _ranked_transfers(self, gameweeks: int) -> dict:
+        """Every allowed transfer to a better player, and what it does for the best line-up."""
+        squad, facts = self._squad(), self._facts()
+        bank, free = int(facts["bank"]), int(facts["free_transfers"])
+        players = query(self.database, sql("players"))
+        expected = self._expected(players, gameweeks)
+
+        def total(team: list[dict]) -> float:
+            weeks = range(len(expected[team[0]["id"]]))
+            return sum(best_eleven([(p["position"], expected[p["id"]][w]) for p in team]) for w in weeks)
+
+        now = total(squad)
+        found = []
+        for out in squad:
+            rest = [p for p in squad if p is not out]
+            for new in players:
+                if (
+                    new["position"] == out["position"]
+                    and new["status"] == "a"
+                    and new["price"] <= out["selling_price"] + bank
+                    and sum(expected[new["id"]]) > sum(expected[out["id"]])
+                    and check_transfers(squad, [out], [new], bank, free)["allowed"]
+                ):
+                    found.append((total([*rest, new]) - now, out, new))
+        found.sort(key=lambda f: -f[0])
+        return {"now": now, "found": found, "expected": expected, "free": free, "bank": bank}
+
+    def _with_forecast(self, players: list[dict], gameweeks: int) -> list[dict]:
+        fixtures, expected = self._fixtures(gameweeks), self._expected(players, gameweeks)
+        return [
+            self._show(p)
+            | {
+                "expected_points": _rounded(expected[p["id"]]),
+                "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
+            }
+            for p in players
+        ]
 
     def _expected(self, players: list[dict], gameweeks: int) -> dict[int, list[float]]:
         """Expected points for each of the next gameweeks. An injured player gets less, and 0 if he cannot play."""

@@ -49,6 +49,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 .intro .small { font-size: .9rem; max-width: 44ch; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; }
+.hint { margin: 2px 0 0; color: var(--mint); font-size: .9rem; }
 .numbers { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; color: var(--mint); font-size: .84rem; line-height: 1.2; }
 .numbers b { display: block; font: 700 1.9rem/1 var(--wide); font-stretch: condensed; color: var(--chalk); font-variant-numeric: tabular-nums; }
 .numbers li:first-child b { color: var(--yellow); }
@@ -63,6 +64,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .shirt { display: block; margin: 0 auto; }
 .top { position: relative; width: 74px; margin: 0 auto 13px; }
 .top .shirt { width: 74px; height: 68px; filter: drop-shadow(0 5px 4px rgb(0 0 0 / .32)); }
+.player { background: none; border: 0; padding: 0; font-family: inherit; }
+.player .shirt { transition: translate .15s; }
+.player:hover .shirt { translate: 0 -3px; }
+.out .name { color: var(--yellow); text-decoration: underline; text-underline-offset: 3px; }
+.out .shirt { opacity: .45; }
 .captain { position: absolute; right: -6px; top: -4px; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: #1c1a08; font-weight: 800; font-size: .82rem; line-height: 24px; }
 .name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .match { font-size: .8rem; color: #d3ebdb; }
@@ -109,6 +115,7 @@ section > .soft { margin-top: 10px; }
 .answer ul { padding-left: 20px; } .answer li { margin-bottom: 4px; } .answer li::marker { color: var(--accent); }
 #all-clubs { margin: 14px 0 0 4px; }
 .more { border: 0; background: none; padding: 0; color: var(--accent); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.back { color: var(--yellow); margin-top: 16px; }
 .answer h3 { font-size: 1.15rem; margin: 18px 0 6px; }
 .rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
 .rules li { margin-bottom: 6px; max-width: 80ch; }
@@ -149,7 +156,11 @@ th { text-align: left; font-weight: 650; white-space: nowrap; }
 .plain thead th { white-space: normal; font-size: .84rem; font-weight: 500; color: var(--soft); vertical-align: bottom; }
 .plain thead th:not(:first-child) { text-align: right; }
 .plain tr.best td { color: var(--accent); font-size: 1.8rem; }
-#weeks-title { margin-top: 30px; }
+#weeks-title, #record-title { margin-top: 30px; }
+#record-text { margin-top: 6px; }
+#record-text a { color: var(--accent); }
+.record { margin: 0; padding: 0; list-style: none; }
+.record li { border-top: 1px solid var(--line); padding: 9px 0; }
 .weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(30px, 1fr)); gap: 4px; margin: 10px 0 14px; padding: 0; list-style: none; }
 .weeks li { padding: 5px 0; border-radius: 5px; text-align: center; font: 700 1rem/1.2 var(--wide); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 .weeks li.won { background: var(--accent); color: var(--page); box-shadow: none; }
@@ -180,7 +191,7 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <p id="about" class="small"></p>
     </div>
     <div class="field">
-      <div class="head"><h3 id="team-title"></h3><ul class="numbers" id="numbers"></ul></div>
+      <div class="head"><div><h3 id="team-title"></h3><p class="hint">Tap a player to replace him</p></div><ul class="numbers" id="numbers"></ul></div>
       <div class="pitch">
         <div class="grass"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="2" aria-hidden="true">
           <g><path vector-effect="non-scaling-stroke" d="M3 3H97V97H3z"/><path vector-effect="non-scaling-stroke" d="M24 3V27H76V3M38 3V12H62V3"/><path vector-effect="non-scaling-stroke" d="M40 27Q50 37 60 27M34 97Q50 72 66 97"/></g>
@@ -190,9 +201,10 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <div class="bench"><div id="bench" aria-label="Bench"></div></div>
     </div>
     <div class="best">
-      <h2>Best transfers</h2>
+      <h2 id="moves-title"></h2>
       <p id="moves-text"></p>
       <ul class="moves" id="moves"></ul>
+      <button class="more back" id="back" type="button">Back to the best transfers</button>
     </div>
   </div>
 </header>
@@ -219,7 +231,7 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
     <section>
       <h2>How it works</h2>
       <ol class="how">
-        <li><h3>Fetches the numbers</h3><p>Python reads players, prices and matches from the FPL API and saves them in a SQL database.</p></li>
+        <li><h3>Fetches the numbers</h3><p>Every morning, GitHub Actions runs the Python program that reads the FPL API into a SQL database and publishes this page.</p></li>
         <li><h3>Forecasts the points</h3><p>Each player's chances are weighed against the next opponent, home or away.</p></li>
         <li><h3>Tries the transfers</h3><p>Every single transfer the rules and the budget allow is compared.</p></li>
         <li><h3>Claude explains</h3><p>Claude can only read, through seven tools. It works in the terminal with the Claude API, or in Claude Code with MCP.</p></li>
@@ -232,6 +244,9 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <h3 id="weeks-title"></h3>
       <ol class="weeks" id="weeks"></ol>
       <p class="soft" id="unseen"></p>
+      <h3 id="record-title">Saved before each deadline</h3>
+      <p id="record-text"></p>
+      <ul class="record" id="record"></ul>
     </section>
   </div>
 </main>
@@ -283,24 +298,28 @@ const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric",
 // "GW19: TOT home, difficulty 4" -> "TOT (H)"
 const opponent = line => !line ? "" : line.replace(/^GW\d+: /, "").replace(/ home, difficulty \w+/g, " (H)").replace(/ away, difficulty \w+/g, " (A)").replace(" and ", ", ");
 
-function playerCard(p, captain) {
-  const card = el("div", "player" + (p.new ? " new" : "")), top = el("div", "top"), match = el("div", "match");
+function playerCard(name, captain, added) {
+  const p = data.players[name], card = el("button", "player" + (name === added ? " new" : "") + (name === selling ? " out" : "")), top = el("div", "top"), match = el("div", "match");
   top.append(shirt(p.club));
   if (captain) { const c = el("span", "captain", "C"); c.title = "Captain, who counts twice"; top.append(c); }
   const next = p.next_fixtures.map((line, i) => `${line.replace("difficulty", "difficulty for him")}, ${p.expected_points[i].toFixed(1)} points`);
   card.title = [`${p.full_name}, ${p.price.toFixed(1)}m`, ...next, p.news].filter(Boolean).join("\n");
   match.textContent = opponent(p.next_fixtures[0]);
   top.append(el("b", "points", (p.expected_points[0] ?? 0).toFixed(1)));
+  card.type = "button";
+  card.onclick = () => sell(name === selling || !squad.includes(name) ? null : name);
   card.append(top, el("div", "name", p.name), match);
   return card;
 }
-function showTeam(team, bank = data.bank, free = data.free_transfers) {
+const squad = [...data.team.starts, ...data.team.bench];
+let selling = null;
+function showTeam(team, bank = data.bank, free = data.free_transfers, added = null) {
   byId("pitch").replaceChildren(...["GKP", "DEF", "MID", "FWD"].map(position => {
     const row = el("div", "row");
-    row.append(...team.starts.filter(p => p.position === position).map(p => playerCard(p, p === team.starts[0])));
+    row.append(...team.starts.filter(name => data.players[name].position === position).map(name => playerCard(name, name === team.starts[0], added)));
     return row;
   }));
-  byId("bench").replaceChildren(...team.bench.map(p => playerCard(p, false)));
+  byId("bench").replaceChildren(...team.bench.map(name => playerCard(name, false, added)));
   byId("numbers").replaceChildren(...[
     [team.points.toFixed(1), "expected points"], [`${bank.toFixed(1)}m`, "in the bank"], [free, free === 1 ? "free transfer" : "free transfers"],
   ].map(([value, label]) => { const item = el("li"); item.append(el("b", "", value), label); return item; }));
@@ -309,31 +328,43 @@ function choose(group, chosen) {
   for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", button === chosen);
 }
 
-byId("about").textContent = (data.example ? `Example team, real data from ${day(data.data_from)}.` : `Data from ${when(data.data_from)}. `)
+byId("about").textContent = (data.example ? `Example team, live data. Updated ${when(data.data_from)}.` : `Data from ${when(data.data_from)}. `)
   + (data.example ? "" : data.gameweek ? `The deadline for gameweek ${data.gameweek} is ${when(data.deadline)}.` : "The season is over.");
 byId("team-title").textContent = data.gameweek ? `Best line-up for gameweek ${data.gameweek}` : "The team";
-showTeam(data.team);
 
-byId("moves-text").textContent = data.transfers.length
-  ? `Extra points expected over ${plural(data.ahead, "gameweek")}. Tap one to try it.`
-  : "No transfer is expected to make the team better.";
-const clubs = Object.fromEntries([...data.team.starts, ...data.team.bench].map(p => [p.name, p.club]));
-byId("moves").append(...data.transfers.slice(0, 4).map(t => {
-  const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
-  button.type = "button"; button.setAttribute("aria-pressed", "false");
-  swap.append(shirt(clubs[t.out]), shirt(t.club));
-  text.append(el("strong", "", `${t.out} → ${t.in}`), el("small", "", `${t.bank.toFixed(1)}m left in the bank`));
-  button.append(swap, text, el("span", "gain", signed(t.gain)));
-  button.onclick = () => {
-    const on = button.getAttribute("aria-pressed") === "true";
-    choose(byId("moves"), on ? null : button); on ? showTeam(data.team) : showTeam(t.team, t.bank, Math.max(data.free_transfers - 1, 0));
-  };
-  item.append(button);
-  return item;
-}));
+// The best transfers, or the best replacements for the player who was chosen on the pitch
+function sell(name) {
+  selling = name;
+  const options = data.transfers.filter(t => !name || t.out === name).slice(0, 4);
+  byId("moves-title").textContent = name ? `Replace ${data.players[name].name}` : "Best transfers";
+  byId("moves-text").textContent = options.length ? `Extra points expected over ${plural(data.ahead, "gameweek")}. Tap one to try it.`
+    : name ? "No player you can afford is expected to make the team better here." : "No transfer is expected to make the team better.";
+  byId("back").hidden = !name;
+  byId("moves").replaceChildren(...options.map(t => {
+    const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
+    const before = data.players[t.out], after = data.players[t.in];
+    button.type = "button"; button.setAttribute("aria-pressed", "false");
+    swap.append(shirt(before.club), shirt(after.club));
+    text.append(el("strong", "", `${before.name} → ${after.name}`), el("small", "", `${t.bank.toFixed(1)}m left in the bank`));
+    button.append(swap, text, el("span", "gain", signed(t.gain)));
+    button.onclick = () => {
+      const on = button.getAttribute("aria-pressed") === "true";
+      choose(byId("moves"), on ? null : button);
+      if (on) showTeam(data.team);
+      else showTeam(t.team, t.bank, Math.max(data.free_transfers - 1, 0), t.in);
+    };
+    item.append(button);
+    return item;
+  }));
+  showTeam(data.team);
+  // On a phone the list is below the pitch
+  if (name && byId("moves-title").getBoundingClientRect().top > innerHeight - 120) byId("moves-title").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+byId("back").onclick = () => sell(null);
+sell(null);
 
 if (data.conversations.length) {
-  byId("ask-text").textContent = "Real answers from Claude about the team above.";
+  byId("ask-text").textContent = `Real answers from Claude about the example team, saved on ${day(data.answered)}. The numbers are from that day.`;
   const CHECKS = {
     get_my_team: "The team", get_players: "Player numbers", find_players: "Other players", get_fixtures: "Fixtures",
     suggest_transfers: "Best transfers", check_transfer: "Price and rules", search_rules: "The rule book",
@@ -432,6 +463,15 @@ if (methods.length) {
   byId("unseen").textContent = unseen.length
     ? `I chose the settings on gameweeks 6 to 11. From gameweek ${unseenFrom}, which I had not used, it missed by ${unseen[0].toFixed(2)} and the season average by ${unseen[1].toFixed(2)}.` : "";
 } else byId("test").hidden = true;
+
+if (data.record?.length) {
+  const link = el("a", "", "See them in Git");
+  link.href = "https://github.com/KristofferM1996/fpl-assistant/commits/main/record/forecasts.json";
+  byId("record-text").append("New forecasts are saved in public before the matches, and scored afterwards. ", link);
+  byId("record").append(...data.record.slice(-5).reverse().map(w => el("li", "", w.result
+    ? `Gameweek ${w.gameweek}: missed by ${w.result.miss[0].toFixed(2)}, the season average by ${w.result.miss[1].toFixed(2)}`
+    : `Gameweek ${w.gameweek}: ${w.count} forecasts saved on ${day(w.saved)}, waiting for the matches`)));
+} else byId("record-title").hidden = byId("record-text").hidden = true;
 </script>
 </body>
 </html>

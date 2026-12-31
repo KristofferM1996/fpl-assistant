@@ -10,14 +10,16 @@ from tempfile import TemporaryDirectory
 
 from fpl.backtest import FIRST_UNSEEN, backtest, by_week
 from fpl.database import query, sql
+from fpl.record import summary
 from fpl.team import best_line_up
 from fpl.tools import Tools
 
 HERE = Path(__file__).parent
 EXAMPLE = HERE / "example.json"
+AHEAD = 3  # gameweeks
 
 
-def make_page(tools: Tools, example_file: str | None = None) -> Path:
+def make_page(tools: Tools, example_file: str | None = None, record_file: str | None = None) -> Path:
     if not example_file:
         path = tools.database.parent / "page.html"
         path.write_text(render(collect(tools)), encoding="utf-8", newline="\n")
@@ -27,7 +29,10 @@ def make_page(tools: Tools, example_file: str | None = None) -> Path:
     path = Path(example_file)
     with TemporaryDirectory() as folder:
         data = collect(example_tools(tools, example, Path(folder) / "example.db"))
-    data |= {"example": True, "conversations": example["conversations"]}
+    data |= {"example": True, "conversations": example["conversations"], "answered": example["answered"]}
+    if record_file:
+        data["record"] = summary(json.loads(Path(record_file).read_text(encoding="utf-8")))
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(render(data), encoding="utf-8", newline="\n")
     return path
 
@@ -66,15 +71,13 @@ def collect(tools: Tools) -> dict:
     """Everything the page shows."""
     team = tools.get_my_team()
     squad = [_card(p) for p in team["players"]]
-    suggestions = tools.suggest_transfers()
+    cards = {p["full_name"]: p for p in squad}
     transfers = []
-    for s in suggestions["suggestions"]:
-        [new] = tools.get_players([s["in_full_name"]])["players"]
-        after = [p for p in squad if p["full_name"] != s["out_full_name"]] + [_card(new) | {"new": True}]
-        transfers.append(
-            {"out": s["out"], "in": s["in"], "club": s["club"], "gain": s["gain"], "bank": s["bank_after"]}
-            | {"team": line_up(after)}
-        )
+    for option in tools.transfer_options(AHEAD, 4):
+        new = _card(option["in"])
+        cards[new["full_name"]] = new
+        after = [p for p in squad if p["full_name"] != option["out"]] + [new]
+        transfers.append(option | {"in": new["full_name"], "team": _names(line_up(after))})
     history = query(tools.database, sql("history"))
     return {
         "example": False,
@@ -83,8 +86,9 @@ def collect(tools: Tools) -> dict:
         "data_from": team["data_from"],
         "bank": team["bank"],
         "free_transfers": team["free_transfers_next_gameweek"],
-        "ahead": suggestions["gameweeks"],
-        "team": line_up(squad),
+        "ahead": AHEAD,
+        "players": cards,
+        "team": _names(line_up(squad)),
         "transfers": transfers,
         "fixtures": tools.fixture_grid(6),
         "backtest": {
@@ -97,13 +101,19 @@ def collect(tools: Tools) -> dict:
             ],
         },
         "conversations": [],
+        "record": None,
     }
+
+
+def _names(team: dict) -> dict:
+    """The line-up with names only, since the same player is in many of them."""
+    return team | {k: [p["full_name"] for p in team[k]] for k in ("starts", "bench")}
 
 
 def _card(player: dict) -> dict:
     keep = ("name", "full_name", "club", "position", "price", "news", "expected_points", "next_fixtures")
     card = {k: player[k] for k in keep}
-    return card | {k: card[k][:3] for k in ("expected_points", "next_fixtures")}
+    return card | {k: card[k][:AHEAD] for k in ("expected_points", "next_fixtures")}
 
 
 def line_up(squad: list[dict]) -> dict:

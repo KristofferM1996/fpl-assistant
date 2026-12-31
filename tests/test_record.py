@@ -1,0 +1,47 @@
+import json
+from datetime import UTC, datetime, timedelta
+
+from fpl.database import query
+from fpl.record import summary, update_record
+
+
+def deadline(tools) -> datetime:
+    [row] = query(tools.database, "SELECT deadline FROM gameweeks WHERE is_next")
+    return datetime.fromisoformat(row["deadline"]).astimezone(UTC)
+
+
+def test_forecasts_are_saved_only_in_the_two_days_before_the_deadline(make, tmp_path):
+    tools, path = make(), tmp_path / "record.json"
+    for wrong in (timedelta(days=3), timedelta(0), timedelta(hours=-1)):
+        update_record(tools, path, deadline(tools) - wrong)
+        assert json.loads(path.read_text(encoding="utf-8")) == {}
+    update_record(tools, path, deadline(tools) - timedelta(hours=5))
+    [week] = summary(json.loads(path.read_text(encoding="utf-8")))
+    assert (week["gameweek"], week["result"]) == (11, None)
+    assert week["count"] > 50
+
+
+def test_a_saved_forecast_is_scored_once_and_never_changed(fake, make, tmp_path):
+    tools, path = make(), tmp_path / "record.json"
+    now = deadline(tools)
+    update_record(tools, path, now - timedelta(hours=5))
+    before = json.loads(path.read_text(encoding="utf-8"))["11"]
+    fake.play_until(11)
+    assert "scored" not in update_record(make(), path, now + timedelta(days=2))  # FPL has not checked the points yet
+    fake.play_until(12)
+    tools = make()
+    assert "scored gameweek 11" in update_record(tools, path, now + timedelta(days=4))
+    after = json.loads(path.read_text(encoding="utf-8"))["11"]
+    assert after["forecasts"] == before["forecasts"]
+    rows = query(tools.database, "SELECT player, points FROM appearances WHERE gameweek = 11")
+    points = {str(r["player"]): r["points"] for r in rows}
+    miss = sum(abs(points[p] - f[0]) for p, f in before["forecasts"].items()) / len(before["forecasts"])
+    assert abs(after["result"]["miss"][0] - miss) < 0.001
+    assert "scored" not in update_record(tools, path, now + timedelta(days=4))
+
+
+def test_players_who_may_not_play_are_left_out(fake, make):
+    everyone = make().next_forecasts()
+    injured = next(iter(everyone))
+    fake.changes[injured] = {"status": "d", "chance_of_playing_next_round": 50}
+    assert injured not in make().next_forecasts()

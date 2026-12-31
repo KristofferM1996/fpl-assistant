@@ -103,3 +103,9 @@ def _other_points(row: dict) -> float:
 def _mean(values) -> float:
     values = list(values)
     return sum(values) / len(values) if values else 0.0
+
+
+def regular(matches: list[dict]) -> bool:
+    """Has played an hour in at least 3 of the last 5 matches. The forecast is only tested on such players."""
+    recent = matches[-RECENT:]
+    return len(matches) >= 3 and sum(r["minutes"] >= 60 for r in recent) >= 0.6 * len(recent)
