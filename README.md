@@ -57,7 +57,7 @@ The folder has an `.mcp.json` file. Start `claude` in the folder, approve the se
 
 ### From the command line
 
-This uses the Claude API, which costs money per question.
+This uses the Claude API, which costs money per question. "Who should I sell this week?" used about 37,000 tokens in and 2,000 out, which is less than 0.20 US dollars.
 
 ```
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -133,7 +133,7 @@ python -m pytest
 
 The tests use a made-up FPL with six clubs, so they need no internet connection to FPL and no key. The real Anthropic SDK runs against a made-up server, and the MCP tools are called through a real MCP client.
 
-`python -m fpl evaluate-answers` lets Claude answer 10 rule questions, 5 of them without an answer in the rules, and checks the sources.
+`python -m fpl evaluate-answers` lets Claude answer 10 rule questions, 5 of them without an answer in the rules, and checks the sources. On 31 December 2026, Claude Opus 5.6 cited the right rule for all five it could answer, and nothing for the other five.
 
 ## Limits
 
