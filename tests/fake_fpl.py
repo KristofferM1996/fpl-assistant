@@ -128,6 +128,12 @@ class FakeFpl(httpx2.MockTransport):
                 return httpx2.Response(200, json=self.fixtures)
             case ["event", week, "live"]:
                 return httpx2.Response(200, json={"elements": self.live(int(week))})
+            case ["element-summary", player]:
+                history = [
+                    {"element": int(player), "round": week, "fixture": week * 10, "total_points": 2}
+                    for week in range(1, self.current + 1)
+                ]
+                return httpx2.Response(200, json={"history": history})
             case ["entry", _, "history"]:
                 return httpx2.Response(200, json=self.history())
             case ["entry", _, "transfers"]:

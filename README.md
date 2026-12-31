@@ -9,7 +9,7 @@ I play Fantasy Premier League (FPL), and before each deadline I used to check in
 
 [![The best line-up on a pitch with expected points for each player, and the best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
 
-**Built with** Python, SQL (SQLite), the Claude API, MCP, vector search (RAG), HTML and JavaScript without frameworks, pytest and GitHub Actions.
+**Built with** Python, SQL (SQLite and Snowflake), the Claude API, MCP, vector search (RAG), HTML and JavaScript without frameworks, pytest and GitHub Actions.
 
 ```mermaid
 flowchart LR
@@ -129,6 +129,45 @@ I chose the settings on gameweeks 6 to 11, so the strictest test is gameweeks 12
 
 A test on old matches can always be suspected of being tuned to look good. So from gameweek 19, GitHub Actions saves the forecasts in [`record/forecasts.json`](record/forecasts.json) before each deadline, and scores them when FPL has checked the points. The Git history shows when each one was made.
 
+## Does it pay to follow the crowd?
+
+Millions of managers buy the same players every week. To find out whether that is wise, I needed every price, transfer and score from the whole season, so I built a small data warehouse in Snowflake.
+
+```mermaid
+flowchart LR
+    fpl[FPL's public API] -->|files with JSON| stage[Stage in Snowflake]
+    stage -->|COPY INTO| raw[(raw<br>exactly what FPL sent)]
+    raw -->|SQL| season[(season<br>players, matches, gameweeks, prices)]
+    season --> checks[Checks]
+    season --> answers[Answers]
+```
+
+For each gameweek I took the 20 most bought and the 20 most sold players, and compared their points in the 3 gameweeks before the transfer with the 3 after it. There are 12,022 player matches from gameweeks 1 to 18 behind this.
+
+| Players | Times | Points before | Points after | Did better than before |
+|---|---|---|---|---|
+| Most bought | 260 | 6.28 | **4.11** | 21% |
+| Same form, but few bought them | 391 | 5.82 | 3.14 | 10% |
+| Most sold | 260 | 2.69 | 2.87 | 48% |
+
+**People buy after the best matches, and usually get less than they saw.** But the crowd is not wrong. The players it buys still did better than others in the same form. Part of the reason can be that few people buy a player who is injured or about to lose his place, so this does not prove that following the crowd is what helps. The query is in [`crowd.sql`](warehouse/sql/crowd.sql).
+
+To run it you need a [Snowflake trial](https://signup.snowflake.com), which is free for 30 days. Run [`setup.sql`](warehouse/sql/setup.sql) there once with your own public key, and add a connection called `fpl` to [`connections.toml`](https://docs.snowflake.com/en/developer-guide/python-connector/python-connector-connect#connecting-using-the-connections-toml-file). Then:
+
+```
+python -m pip install -r warehouse/requirements.txt
+python -m warehouse load
+python -m warehouse ask crowd
+python -m warehouse ask prices
+```
+
+- **FPL's answers are kept as they came.** The tables are made from them with SQL, so a mistake in a query can be fixed without asking FPL again.
+- **Nothing is counted twice.** Snowflake skips a file it has already loaded, and the newest answer counts when a match has been read several times.
+- **Six checks run after every load**, such as two rows for the same match, or a match without a player. If one finds something, the load fails.
+- **The program has its own user.** It signs in with a key instead of a password, can only use this database, and has a monthly limit on what it can spend.
+
+The assistant itself does not need Snowflake. It uses the small database on your PC.
+
 ## How well does the rule search work?
 
 `python -m fpl evaluate` asks 30 questions the way players talk, such as "What does a hit cost?" and "How bad is getting sent off?".
@@ -165,6 +204,7 @@ The tests use a made-up FPL with six clubs, so they need no key. They also hide 
 - It suggests one transfer at a time, not two that only work together.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.
 - When a player changes club, his old matches no longer count for the old club, so its numbers become a little too low.
+- My Snowflake account is a 30-day trial from 31 December 2026, so the warehouse is not updated after that. The code and the results stay here.
 - The rules are my own summary for 2026/27. [FPL's rules](https://fantasy.premierleague.com/help/rules) are the ones that count.
 
 This is a hobby project and is not connected to the Premier League. The code was written with AI coding agents.

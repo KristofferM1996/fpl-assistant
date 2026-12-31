@@ -37,6 +37,9 @@ class FplApi:
     def gameweek(self, number: int) -> dict:
         return self._get(f"event/{number}/live/")
 
+    def player_history(self, player: int) -> dict:
+        return self._get(f"element-summary/{player}/")
+
     def team_history(self, team: int) -> dict:
         return self._get(f"entry/{team}/history/")
 
