@@ -1,6 +1,6 @@
 -- Each query counts rows that should not exist. The load fails if one of them finds any.
-select 'a player has two rows for the same day' as problem, count(*) as found
-from (select 1 from season.days group by season, player, day having count(*) > 1)
+select 'a player has two rows' as problem, count(*) as found
+from (select 1 from season.players group by season, player having count(*) > 1)
 union all
 select 'a player has two rows for the same match', count(*)
 from (select 1 from season.matches group by season, player, fixture having count(*) > 1)
@@ -14,4 +14,4 @@ select 'a number could not be read', count(*)
 from season.matches where points is null or minutes is null or owners is null or bought is null or sold is null
 union all
 select 'a gameweek is missing between the first and the last', max(gameweek) - min(gameweek) + 1 - count(distinct gameweek)
-from season.gameweeks;
+from season.gameweeks where season = (select max(season) from season.gameweeks);

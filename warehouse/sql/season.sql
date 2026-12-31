@@ -1,26 +1,14 @@
--- One row for each player and day: what he cost and how many owned him.
-create or replace table season.days as
-select
-  data:season::int                                      as season,
-  data:player.id::int                                   as player,
-  data:read_at::timestamp_tz::date                      as day,
-  data:player.web_name::string                          as name,
-  data:club::string                                     as club,
-  decode(data:player.element_type::int, 1, 'GKP', 2, 'DEF', 3, 'MID', 4, 'FWD') as position,
-  (data:player.now_cost::int / 10)::number(4, 1)                        as price,
-  (data:player.cost_change_start::int / 10)::number(4, 1)               as price_change,
-  data:player.selected_by_percent::float                as owned_percent,
-  data:player.transfers_in_event::int                   as bought_this_gameweek,
-  data:player.transfers_out_event::int                  as sold_this_gameweek,
-  data:player.total_points::int                         as points
-from raw.players
-qualify row_number() over (partition by season, player, day order by data:read_at::timestamp_tz desc) = 1;
-
--- The newest name, club and price of each player.
+-- One row for each player, from the newest file.
 create or replace table season.players as
-select * exclude day
-from season.days
-qualify row_number() over (partition by season, player order by day desc) = 1;
+select
+  data:season::int            as season,
+  data:player.id::int         as player,
+  data:player.web_name::string as name,
+  data:club::string           as club,
+  data:club_code::string      as club_code,
+  decode(data:player.element_type::int, 1, 'GKP', 2, 'DEF', 3, 'MID', 4, 'FWD') as position
+from raw.players
+qualify row_number() over (partition by season, player order by data:read_at::timestamp_tz desc) = 1;
 
 -- One row for each player and match. FPL can correct old points, so the newest answer counts.
 create or replace table season.matches as
@@ -54,3 +42,16 @@ select
   count(*)          as matches
 from season.matches
 group by all;
+
+-- Every gameweek with 3 gameweeks before it and 3 from it on. The points before are what the managers had seen
+-- when they made their transfers, and the points after are what they got.
+create or replace table season.transfers as
+select
+  *,
+  avg(points) over (partition by season, player order by gameweek rows between 3 preceding and 1 preceding)          as points_before,
+  avg(points) over (partition by season, player order by gameweek rows between current row and 2 following)          as points_after,
+  sum(minutes) over (partition by season, player order by gameweek rows between 3 preceding and 1 preceding)         as minutes_before,
+  row_number() over (partition by season, gameweek order by net_bought desc, player)                                 as bought_rank,
+  row_number() over (partition by season, gameweek order by net_bought, player)                                      as sold_rank
+from season.gameweeks
+qualify count(*) over (partition by season, player order by gameweek rows between 3 preceding and 2 following) = 6;

@@ -1,0 +1,138 @@
+{
+ "made": "2026-12-31",
+ "matches": 12022,
+ "weeks": [
+  {
+   "gameweek": 4,
+   "before": 6.73,
+   "after": 3.98
+  },
+  {
+   "gameweek": 5,
+   "before": 6.72,
+   "after": 4.37
+  },
+  {
+   "gameweek": 6,
+   "before": 6.7,
+   "after": 3.8
+  },
+  {
+   "gameweek": 7,
+   "before": 6.68,
+   "after": 3.83
+  },
+  {
+   "gameweek": 8,
+   "before": 5.62,
+   "after": 3.98
+  },
+  {
+   "gameweek": 9,
+   "before": 6.25,
+   "after": 4.7
+  },
+  {
+   "gameweek": 10,
+   "before": 6.58,
+   "after": 4.02
+  },
+  {
+   "gameweek": 11,
+   "before": 6.65,
+   "after": 3.33
+  },
+  {
+   "gameweek": 12,
+   "before": 5.82,
+   "after": 3.95
+  },
+  {
+   "gameweek": 13,
+   "before": 6.67,
+   "after": 3.42
+  },
+  {
+   "gameweek": 14,
+   "before": 5.85,
+   "after": 4.92
+  },
+  {
+   "gameweek": 15,
+   "before": 6.05,
+   "after": 4.47
+  },
+  {
+   "gameweek": 16,
+   "before": 5.32,
+   "after": 4.68
+  }
+ ],
+ "bought": {
+  "times": 260,
+  "before": 6.28,
+  "after": 4.11
+ },
+ "sold": {
+  "times": 260,
+  "before": 2.69,
+  "after": 2.87
+ },
+ "twins": {
+  "times": 173,
+  "crowd": 4.16,
+  "others": 3.46,
+  "low": 0.2,
+  "high": 1.2
+ },
+ "bandwagons": [
+  {
+   "name": "N.Jackson",
+   "club": "AVL",
+   "gameweek": 9,
+   "net_bought": 2121998,
+   "before": 8.0,
+   "after": 7.3
+  },
+  {
+   "name": "Groß",
+   "club": "BHA",
+   "gameweek": 6,
+   "net_bought": 1570638,
+   "before": 10.7,
+   "after": 3.7
+  },
+  {
+   "name": "Tavernier",
+   "club": "BOU",
+   "gameweek": 9,
+   "net_bought": 1334889,
+   "before": 7.0,
+   "after": 4.7
+  },
+  {
+   "name": "Barnes",
+   "club": "NEW",
+   "gameweek": 14,
+   "net_bought": 1227291,
+   "before": 10.3,
+   "after": 7.7
+  },
+  {
+   "name": "Wirtz",
+   "club": "LIV",
+   "gameweek": 12,
+   "net_bought": 1112346,
+   "before": 9.7,
+   "after": 6.3
+  },
+  {
+   "name": "Rogers",
+   "club": "CHE",
+   "gameweek": 4,
+   "net_bought": 1039938,
+   "before": 6.3,
+   "after": 6.3
+  }
+ ]
+}

@@ -128,6 +128,26 @@ section > .soft { margin-top: 10px; }
 .rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
 .rules li { margin-bottom: 6px; max-width: 80ch; }
 
+.crowd { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 36px 64px; margin-top: 30px; }
+.crowd figure { margin: 0; }
+.crowd svg:not(.shirt) { display: block; width: 100%; height: auto; margin-top: 14px; overflow: visible; }
+.crowd svg text { fill: var(--soft); font: 14px system-ui, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.crowd svg .axis { stroke: var(--line); }
+.crowd svg .fall { stroke: var(--soft); stroke-width: 2; opacity: .55; }
+.crowd svg .before { fill: var(--page); stroke: var(--soft); stroke-width: 2.5; }
+.crowd svg .after { fill: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: .9rem; color: var(--soft); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; }
+.legend .before::before { border: 2.5px solid var(--soft); } .legend .after::before { background: var(--accent); }
+.rushes-hint { margin: 6px 0 0; font-size: .9rem; }
+.rushes { list-style: none; margin: 6px 0 0; padding: 0; }
+.rushes li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.rushes .shirt { width: 34px; height: 31px; }
+.rushes strong { display: block; line-height: 1.25; } .rushes small { color: var(--soft); font-size: .86rem; }
+.rushes .change { font: 700 1.3rem/1 var(--wide); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rushes .change span { color: var(--soft); font-weight: 400; }
+.verdict { margin-top: 34px; padding-left: 22px; border-left: 4px solid var(--accent); }
+.verdict p { margin: 8px 0 0; max-width: 74ch; } .verdict a { color: var(--accent); }
 .bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin: 22px 0 10px; }
 .sides { display: inline-flex; border-radius: 9px; padding: 3px; background: var(--line); }
 .sides button { border: 0; background: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; }
@@ -177,12 +197,13 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
 [hidden] { display: none !important; }
 @media (max-width: 960px) {
   .hero .wrap { grid-template: "intro" "field" "moves" / minmax(0, 1fr); gap: 32px; }
-  .asking, .two { grid-template-columns: minmax(0, 1fr); } .two { gap: 56px; }
+  .asking, .two, .crowd { grid-template-columns: minmax(0, 1fr); } .two { gap: 56px; }
 }
 @media (max-width: 560px) {
   .wrap { padding: 0 16px; } .hero .wrap { padding-top: 28px; } section { padding-top: 56px; }
   .grass { inset: -14% -8px 0; transform: perspective(1500px) rotateX(24deg); } .row { margin-bottom: 18px; } .player { font-size: .78rem; } .match { font-size: .72rem; } .points { font-size: .92rem; min-width: 38px; }
   .top, .top .shirt { width: 50px; height: 46px; } .captain { width: 20px; height: 20px; line-height: 20px; }
+  .crowd svg text { font-size: 23px; } .crowd svg .odd { display: none; }
   .sides button { padding: 8px 10px; font-size: .88rem; }
   .bench .top, .bench .top .shirt { width: 42px; height: 39px; } .reply { padding: 22px; } .answer > :first-child { font-size: 1.2rem; }
 }
@@ -195,7 +216,7 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
     <div class="intro">
       <h1>FPL Assistant</h1>
       <p class="lead">Finds your best transfer in Fantasy Premier League, and lets Claude explain why.</p>
-      <div class="links"><a class="first" href="https://github.com/KristofferM1996/fpl-assistant">See the code on GitHub</a><a href="#ask" id="to-ask">Read Claude's answers</a></div>
+      <div class="links"><a class="first" href="https://github.com/KristofferM1996/fpl-assistant">See the code on GitHub</a><a href="#crowd" id="to-crowd">What the numbers say</a></div>
       <p id="about" class="small"></p>
     </div>
     <div class="field">
@@ -224,6 +245,23 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <div class="tabs" id="tabs"></div>
       <div id="talk"></div>
     </div>
+  </section>
+  <section id="crowd">
+    <h2>Should you buy who everyone else buys?</h2>
+    <p class="soft" id="crowd-text"></p>
+    <div class="crowd">
+      <figure>
+        <figcaption><h3>The 20 most bought players, each gameweek</h3>
+          <div class="legend"><span class="before">3 gameweeks before</span><span class="after">3 gameweeks after</span></div></figcaption>
+        <svg id="crowd-chart" role="img"></svg>
+      </figure>
+      <div>
+        <h3>The biggest rushes this season</h3>
+        <p class="soft rushes-hint">Points per gameweek, before and after</p>
+        <ul class="rushes" id="rushes"></ul>
+      </div>
+    </div>
+    <div class="verdict"><h3 id="verdict-title"></h3><p id="verdict"></p><p class="soft" id="crowd-source"></p></div>
   </section>
   <section>
     <h2>Who has the easiest matches?</h2>
@@ -412,7 +450,48 @@ if (data.conversations.length) {
     return button;
   }));
   show(data.conversations[0]);
-} else byId("ask").hidden = byId("to-ask").hidden = true;
+} else byId("ask").hidden = true;
+
+if (data.crowd) {
+  const { weeks, bought, twins, bandwagons, matches, made } = data.crowd, fell = weeks.filter(w => w.after < w.before).length;
+  const every = fell === weeks.length ? `all ${weeks.length}` : `${fell} of the ${weeks.length}`;
+  byId("crowd-text").textContent = `Not for the points you just saw. The players most managers bought had averaged ${bought.before.toFixed(1)} points per gameweek. Afterwards they averaged ${bought.after.toFixed(1)}. They fell in ${every} gameweeks I could test.`;
+  const ns = "http://www.w3.org/2000/svg", chart = byId("crowd-chart"), width = 640, height = 300, left = 30, floor = 262, top = 14;
+  const draw = (tag, values, text) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [name, value] of Object.entries(values)) node.setAttribute(name, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const most = Math.ceil(Math.max(...weeks.flatMap(w => [w.before, w.after]))), step = (width - left) / weeks.length;
+  const y = points => floor - points / most * (floor - top);
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  chart.setAttribute("aria-label", "Average points per gameweek before and after. " + weeks.map(w => `Gameweek ${w.gameweek}: ${w.before.toFixed(1)} and ${w.after.toFixed(1)}`).join(". "));
+  for (let points = 0; points <= most; points += 2) chart.append(draw("line", { class: "axis", x1: left, x2: width, y1: y(points), y2: y(points) }), draw("text", { x: 0, y: y(points) + 5 }, points));
+  weeks.forEach((w, i) => {
+    const x = left + step * (i + .5), group = draw("g", {});
+    group.append(draw("title", {}, `Gameweek ${w.gameweek}: ${w.before.toFixed(1)} before, ${w.after.toFixed(1)} after`),
+      draw("rect", { x: x - step / 2, y: 0, width: step, height, fill: "transparent" }),
+      draw("line", { class: "fall", x1: x, x2: x, y1: y(w.before), y2: y(w.after) }),
+      draw("circle", { class: "before", cx: x, cy: y(w.before), r: 6 }), draw("circle", { class: "after", cx: x, cy: y(w.after), r: 7 }),
+      draw("text", { x, y: height - 14, "text-anchor": "middle", class: i % 2 ? "odd" : "" }, w.gameweek));
+    chart.append(group);
+  });
+  byId("rushes").append(...bandwagons.map(b => {
+    const item = el("li"), text = el("span"), change = el("span", "change");
+    text.append(el("strong", "", b.name), el("small", "", `Gameweek ${b.gameweek}, ${(b.net_bought / 1e6).toFixed(1)}m new owners`));
+    change.append(el("span", "", `${b.before.toFixed(1)} → `), b.after.toFixed(1));
+    change.setAttribute("aria-label", `${b.before.toFixed(1)} points before, ${b.after.toFixed(1)} after`);
+    item.append(shirt(b.club), text, change);
+    return item;
+  }));
+  const lead = twins.crowd - twins.others;
+  byId("verdict-title").textContent = twins.low > 0 ? "Popular players still beat similar ones" : "Popular players did not clearly beat similar ones";
+  byId("verdict").textContent = `I compared each buy with players in the same position, form and price range that few people bought. The popular ones got ${Math.abs(lead).toFixed(1)} points ${lead > 0 ? "more" : "less"} per gameweek (95% range ${twins.low.toFixed(1)} to ${twins.high.toFixed(1)}). They also played a little more, which explains some of it.`;
+  const link = el("a", "", "See the queries");
+  link.href = "https://github.com/KristofferM1996/fpl-assistant/tree/main/warehouse/sql";
+  byId("crowd-source").append(`${matches.toLocaleString("en-GB")} player matches, analysed with SQL in Snowflake on ${day(made)}. `, link);
+} else byId("crowd").hidden = byId("to-crowd").hidden = true;
 
 let allClubs = data.fixtures.length <= 10, shownSide = "attack";
 byId("all-clubs").hidden = allClubs;

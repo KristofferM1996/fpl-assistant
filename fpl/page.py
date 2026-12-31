@@ -16,20 +16,26 @@ from fpl.tools import Tools
 
 HERE = Path(__file__).parent
 EXAMPLE = HERE / "example.json"
+CROWD = HERE.parent / "record" / "crowd.json"
 AHEAD = 3  # gameweeks
 
 
 def make_page(tools: Tools, example_file: str | None = None, record_file: str | None = None) -> Path:
     if not example_file:
         path = tools.database.parent / "page.html"
-        path.write_text(render(collect(tools)), encoding="utf-8", newline="\n")
+        path.write_text(render(collect(tools) | {"crowd": _crowd()}), encoding="utf-8", newline="\n")
         webbrowser.open(path.resolve().as_uri())
         return path
     example = json.loads(EXAMPLE.read_text(encoding="utf-8"))
     path = Path(example_file)
     with TemporaryDirectory() as folder:
         data = collect(example_tools(tools, example, Path(folder) / "example.db"))
-    data |= {"example": True, "conversations": example["conversations"], "answered": example["answered"]}
+    data |= {
+        "crowd": _crowd(),
+        "example": True,
+        "conversations": example["conversations"],
+        "answered": example["answered"],
+    }
     if record_file:
         data["record"] = summary(json.loads(Path(record_file).read_text(encoding="utf-8")))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -102,7 +108,13 @@ def collect(tools: Tools) -> dict:
         },
         "conversations": [],
         "record": None,
+        "crowd": None,
     }
+
+
+def _crowd() -> dict | None:
+    """What python -m warehouse report found. The page does not need Snowflake itself."""
+    return json.loads(CROWD.read_text(encoding="utf-8")) if CROWD.exists() else None
 
 
 def _names(team: dict) -> dict:

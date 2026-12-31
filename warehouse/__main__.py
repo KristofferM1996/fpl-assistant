@@ -1,15 +1,17 @@
-"""python -m warehouse load, and python -m warehouse ask crowd"""
+"""python -m warehouse load, and python -m warehouse report"""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from fpl.api import FplApi, FplError
 from warehouse.files import write_files
+from warehouse.report import make_report, show
 
 SQL = Path(__file__).parent / "sql"
-FOLDER = Path(__file__).parent.parent / "data" / "warehouse"
-QUESTIONS = ("crowd", "prices")
+ROOT = Path(__file__).parent.parent
+REPORT = ROOT / "record" / "crowd.json"  # shown on the page, which does not need Snowflake
 
 
 class LoadProblem(RuntimeError):
@@ -29,12 +31,7 @@ def load(db, files: dict[str, Path]) -> str:
     run_file(db, "load")
     run_file(db, "season")
     check(db)
-    [(players, matches, days)] = db.cursor().execute(
-        "select (select count(*) from season.players), (select count(*) from season.matches),"
-        " (select count(distinct day) from season.days)"
-    )
-    dates = "1 day" if days == 1 else f"{days:,} days"
-    return f"Snowflake has {players:,} players, {matches:,} player matches and prices from {dates}."
+    return f"Snowflake has {count_matches(db):,} player matches."
 
 
 def check(db) -> None:
@@ -44,21 +41,23 @@ def check(db) -> None:
         raise LoadProblem("The data was loaded, but: " + ", ".join(found))
 
 
-def ask(db, question: str) -> str:
-    [answer] = run_file(db, question)
-    names = [column[0].lower().replace("_", " ") for column in answer.description]
-    rows = [["" if value is None else str(value) for value in row] for row in answer]
-    widths = [max(len(r[i]) for r in [names, *rows]) for i in range(len(names))]
-    return "\n".join("  ".join(v.ljust(w) for v, w in zip(row, widths, strict=True)).rstrip() for row in [names, *rows])
+def count_matches(db) -> int:
+    [(count,)] = db.cursor().execute("select count(*) from season.matches")
+    return count
+
+
+def report(db, path: Path) -> str:
+    crowd, twins, bandwagons = (list(run_file(db, name)[0]) for name in ("crowd", "twins", "bandwagons"))
+    result = make_report(crowd, twins, bandwagons, count_matches(db))
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
+    return show(result)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m warehouse", description="FPL's whole season in Snowflake")
     commands = parser.add_subparsers(dest="command", required=True)
-    loader = commands.add_parser("load", help="read FPL and load it into Snowflake")
-    loader.add_argument("--only-prices", action="store_true", help="one quick request, without the matches")
-    asker = commands.add_parser("ask", help="answer a question with SQL in Snowflake")
-    asker.add_argument("question", choices=QUESTIONS)
+    commands.add_parser("load", help="read FPL and load it into Snowflake")
+    commands.add_parser("report", help="find out if it pays to follow the crowd, and save the answer for the page")
     parser.add_argument("--connection", default="fpl", help="name in Snowflake's connections.toml (fpl)")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -67,9 +66,9 @@ def main() -> int:
 
     try:
         # Read FPL first, so that Snowflake does not wait and cost credits.
-        files = write_files(FplApi(), FOLDER, not args.only_prices) if args.command == "load" else {}
+        files = write_files(FplApi(), ROOT / "data" / "warehouse") if args.command == "load" else {}
         with snowflake.connector.connect(connection_name=args.connection, login_timeout=30) as db:
-            print(load(db, files) if args.command == "load" else ask(db, args.question))
+            print(load(db, files) if args.command == "load" else report(db, REPORT))
         return 0
     except (FplError, LoadProblem, snowflake.connector.Error) as error:
         print(error, file=sys.stderr)

@@ -5,8 +5,10 @@ from datetime import UTC, datetime
 import pytest
 
 from fpl.api import FplApi, FplError
-from warehouse.__main__ import QUESTIONS, SQL, LoadProblem, ask, load
+from fpl.page import make_page
+from warehouse.__main__ import SQL, LoadProblem, load, report
 from warehouse.files import write_files
+from warehouse.report import likely_range
 
 NOW = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
 
@@ -20,27 +22,30 @@ def files(fake, folder, **choices):
     return write_files(FplApi(fake), folder, now=NOW, pause=0, **choices)
 
 
-class Answer(list):
-    description = [("PLAYERS",), ("POINTS_AFTER",)]
+ANSWERS = {
+    "crowd": [("bought", 4, 20, 6.0, 4.0), ("bought", 5, 10, 9.0, 1.0), ("sold", 4, 20, 2.0, 3.0)],
+    "twins": [(4, 1, 5.0, 3.0), (4, 2, 4.0, 4.0), (5, 3, 6.0, 3.0)],
+    "bandwagons": [("Groß", "BHA", 6, 1_570_638, 10.67, 3.67)],
+}
 
 
 class FakeSnowflake:
     """Remembers what it was asked to do. The SQL itself is tested in Snowflake by checks.sql."""
 
     def __init__(self, problems=0):
-        self.problems, self.done = problems, []
+        self.answers, self.done = ANSWERS | {"checks": [("two rows", problems)]}, []
 
     def cursor(self):
         return self
 
     def execute(self, statement):
         self.done.append(statement)
-        return [(90, 900, 1)]
+        return [(900,)]
 
     def execute_string(self, text, remove_comments):
         name = next(p.stem for p in SQL.glob("*.sql") if p.read_text(encoding="utf-8") == text)
         self.done.append(name)
-        return [Answer([("two rows", self.problems)] if name == "checks" else [("Most bought", 4.11), ("Few", None)])]
+        return [self.answers.get(name, [])]
 
 
 def test_every_player_and_checked_match_is_written_with_the_time_it_was_read(fake, tmp_path):
@@ -52,11 +57,6 @@ def test_every_player_and_checked_match_is_written_with_the_time_it_was_read(fak
     # The current gameweek is not checked yet, so its points could still change.
     assert {row["match"]["round"] for row in matches} == set(range(1, fake.current))
     assert len(matches) == 90 * (fake.current - 1)
-
-
-def test_prices_alone_need_one_request(fake, tmp_path):
-    assert list(files(fake, tmp_path, with_matches=False)) == ["players"]
-    assert len(fake.asked) == 1
 
 
 def test_one_lost_answer_is_asked_for_again_but_not_for_ever(fake, tmp_path, monkeypatch):
@@ -79,19 +79,37 @@ def test_one_lost_answer_is_asked_for_again_but_not_for_ever(fake, tmp_path, mon
 
 def test_files_reach_the_stage_before_the_tables_are_made(fake, tmp_path):
     db = FakeSnowflake()
-    assert "900 player matches and prices from 1 day." in load(db, files(fake, tmp_path))
+    assert "900 player matches." in load(db, files(fake, tmp_path))
     steps = ["put" if s.startswith("put") else s for s in db.done[:-1]]
     assert steps == ["tables", "put", "put", "load", "season", "checks"]
 
 
 def test_a_failed_check_stops_the_load(fake, tmp_path):
     with pytest.raises(LoadProblem, match=r"two rows \(3\)"):
-        load(FakeSnowflake(problems=3), files(fake, tmp_path, with_matches=False))
+        load(FakeSnowflake(problems=3), files(fake, tmp_path))
 
 
-def test_an_answer_is_shown_as_a_table():
-    assert ask(FakeSnowflake(), QUESTIONS[0]).splitlines() == [
-        "players      points after",
-        "Most bought  4.11",
-        "Few",
-    ]
+def test_the_report_weighs_each_transfer_the_same(tmp_path):
+    path = tmp_path / "crowd.json"
+    text = report(FakeSnowflake(), path)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["bought"] == {"times": 30, "before": 7.0, "after": 3.0}
+    assert [w["gameweek"] for w in saved["weeks"]] == [4, 5]
+    assert (saved["twins"]["crowd"], saved["twins"]["others"]) == (5.0, 3.33)
+    assert "Groß" in text
+
+
+def test_the_likely_range_is_wide_when_gameweeks_differ_and_narrow_when_they_agree():
+    low, high = likely_range([(week, player, 5.0, 4.0) for week in range(10) for player in range(5)])
+    assert (low, high) == (1.0, 1.0)
+    low, high = likely_range([(week, player, 5.0, 4.0 + week % 2 * 2) for week in range(10) for player in range(5)])
+    assert low < 0 < high
+
+
+def test_the_saved_report_is_on_the_page_only_when_there_is_one(make, tmp_path, monkeypatch):
+    monkeypatch.setattr("webbrowser.open", lambda address: None)
+    monkeypatch.setattr("fpl.page.CROWD", tmp_path / "crowd.json")
+    tools = make()
+    assert '"crowd":null' in make_page(tools).read_text(encoding="utf-8")
+    report(FakeSnowflake(), tmp_path / "crowd.json")
+    assert "Groß" in make_page(tools).read_text(encoding="utf-8")
