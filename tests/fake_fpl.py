@@ -48,6 +48,11 @@ class FakeFpl(httpx2.MockTransport):
         clubs = [1, 2, 1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 3, 4, 5]
         self.squad = [player_id(club, place) for place, club in enumerate(clubs)]
 
+    def play_until(self, week: int) -> None:
+        self.current = week
+        for fixture in self.fixtures:
+            fixture["finished"] = fixture["event"] <= week
+
     def players(self) -> list[dict]:
         return [
             {
@@ -81,6 +86,7 @@ class FakeFpl(httpx2.MockTransport):
             for f in games:
                 other = f["team_a"] if f["team_h"] == club else f["team_h"]
                 xg += (CREATES[club - 1] + GIVES_AWAY[other - 1]) / 15
+            xg += self.changes.get(p["id"], {}).get("extra_xg", 0)
             stats = {
                 "minutes": 90 * len(games),
                 "total_points": 2,
@@ -88,6 +94,8 @@ class FakeFpl(httpx2.MockTransport):
                 "assists": 0,
                 "expected_goals": f"{xg:.4f}",
                 "expected_assists": "0.10",
+                "clean_sheets": 0,
+                "goals_conceded": 1,
             }
             result.append({"id": p["id"], "stats": stats, "explain": [{"fixture": f["id"]} for f in games]})
         return result

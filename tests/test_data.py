@@ -99,9 +99,7 @@ def test_a_wrong_team_number_is_explained():
 
 
 def test_everything_still_works_after_the_last_gameweek(fake, make):
-    fake.current = 15
-    for fixture in fake.fixtures:
-        fixture["finished"] = True
+    fake.play_until(15)
     team = make().get_my_team()
     assert team["next_gameweek"] is None
     assert "the season is over" in show_team(team)

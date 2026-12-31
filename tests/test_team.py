@@ -1,6 +1,6 @@
 import pytest
 
-from fpl.team import check_transfers, free_transfers, purchase_prices, selling_price
+from fpl.team import best_eleven, check_transfers, free_transfers, purchase_prices, selling_price
 
 
 def weeks(*used):
@@ -87,3 +87,9 @@ def test_a_transfer_that_breaks_a_rule_says_why(out, new, problem):
     result = check_transfers(SQUAD, out, new, bank=10, free=1)
     assert not result["allowed"]
     assert any(problem in p for p in result["problems"])
+
+
+def test_the_best_line_up_is_legal_and_counts_the_captain_twice():
+    squad = [("GKP", 9), ("GKP", 8), *[("DEF", 1)] * 5, *[("MID", 5)] * 5, *[("FWD", 4)] * 3]
+    # 1 goalkeeper, 3 defenders, 5 midfielders and 2 forwards. The second goalkeeper must sit out.
+    assert best_eleven(squad) == 9 + 3 * 1 + 5 * 5 + 2 * 4 + 9

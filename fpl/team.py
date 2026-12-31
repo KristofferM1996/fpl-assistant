@@ -35,6 +35,16 @@ def selling_price(bought_for: int, price: int) -> int:
     return bought_for + (price - bought_for) // 2 if price > bought_for else price
 
 
+def best_eleven(players: list[tuple[str, float]]) -> float:
+    """The most points a squad can give in a gameweek with a legal line-up, with the best one as captain."""
+    by_position = {p: sorted((x for q, x in players if q == p), reverse=True) for p in ("GKP", "DEF", "MID", "FWD")}
+    needed = {"GKP": 1, "DEF": 3, "MID": 2, "FWD": 1}  # 2 midfielders, since there are only 5 defenders and 3 forwards
+    chosen = [x for p, n in needed.items() for x in by_position[p][:n]]
+    rest = sorted((x for p, n in needed.items() if p != "GKP" for x in by_position[p][n:]), reverse=True)
+    chosen += rest[: 11 - sum(needed.values())]
+    return sum(chosen) + max(chosen, default=0)
+
+
 def check_transfers(squad: list[dict], out: list[dict], new: list[dict], bank: int, free: int) -> dict:
     """Says if the transfers are allowed, why not, and what they cost."""
     problems = []

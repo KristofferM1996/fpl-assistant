@@ -9,6 +9,7 @@ from fpl.api import FplApi, FplError
 from fpl.team import free_transfers, purchase_prices
 
 DATABASE = Path(__file__).parent.parent / "data" / "fpl.db"
+VERSION = 2  # raise this when schema.sql changes, and the next update builds the database again
 SQL = Path(__file__).parent / "sql"
 POSITIONS = {1: "GKP", 2: "DEF", 3: "MID", 4: "FWD"}
 
@@ -30,8 +31,9 @@ def update(path: Path, api: FplApi, team: int | None = None) -> str:
     """Gets new data. Everything is saved in one transaction, so a failure leaves the old data as it was."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(path)) as db, db:
-        db.executescript(sql("schema"))
         db.execute("BEGIN")
+        known_team = _prepare(db)
+        team = team or known_team
         season, fixtures = api.season(), api.fixtures()
         start = season["events"][0]["deadline_time"]
         if _fact(db, "season") not in (None, start):  # player numbers are used again next season
@@ -47,6 +49,21 @@ def update(path: Path, api: FplApi, team: int | None = None) -> str:
     return f"Read {len(season['elements'])} players, {len(fixtures)} fixtures and {new} gameweeks" + (
         " and your team." if team else "."
     )
+
+
+def _prepare(db: sqlite3.Connection) -> int | None:
+    """Creates the tables, and replaces those from an older version of the program. Returns the known team."""
+    team = None
+    if db.execute("PRAGMA user_version").fetchone()[0] != VERSION:
+        tables = [name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        if "facts" in tables:
+            team = int(_fact(db, "team") or 0) or None
+        for table in tables:
+            db.execute(f"DROP TABLE {table}")
+        db.execute(f"PRAGMA user_version = {VERSION}")
+    for statement in sql("schema").split(";\n"):
+        db.execute(statement)
+    return team
 
 
 def _fact(db: sqlite3.Connection, name: str) -> str | None:
@@ -122,10 +139,12 @@ def _save_appearances(db: sqlite3.Connection, events: list, api: FplApi) -> int:
                     stats["assists"],
                     float(stats["expected_goals"]),
                     float(stats["expected_assists"]),
+                    stats["clean_sheets"],
+                    stats["goals_conceded"],
                 )
             )
         db.execute("DELETE FROM appearances WHERE gameweek = ?", (event["id"],))
-        db.executemany("INSERT INTO appearances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        db.executemany("INSERT INTO appearances VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         if event["finished"] and event["data_checked"]:
             done.add(event["id"])
     _set_facts(db, final_gameweeks=" ".join(map(str, sorted(done))))

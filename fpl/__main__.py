@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import fpl
 from fpl.api import FplApi, FplError
-from fpl.database import DATABASE, query, update
+from fpl.database import DATABASE, query, sql, update
 from fpl.tools import ToolProblem, Tools
 
 OLD = timedelta(hours=6)
@@ -17,10 +17,13 @@ def arguments() -> argparse.Namespace:
     new = commands.add_parser("update", help="get new data from FPL")
     new.add_argument("--team", type=int, help="your team number, from the address of your Points page. Remembered.")
     commands.add_parser("team", help="show your team and the next fixtures")
+    transfers = commands.add_parser("transfers", help="find the best transfers for your team")
+    transfers.add_argument("--gameweeks", type=int, default=3, help="how far to look ahead (default 3)")
     commands.add_parser("fixtures", help="show how hard the next matches are for a club").add_argument("club")
     commands.add_parser("rules", help="search the rules, without a language model").add_argument("question")
     commands.add_parser("ask", help="let Claude answer").add_argument("question")
     commands.add_parser("chat", help="ask Claude several questions in a row")
+    commands.add_parser("backtest", help="test the forecast on gameweeks that have been played")
     commands.add_parser("evaluate", help="measure how often the right rule is found")
     answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
     answers.add_argument("--limit", type=int, default=5, help="questions of each kind (default 5)")
@@ -46,11 +49,18 @@ def run(args: argparse.Namespace) -> int:
     from fpl.documents import load
 
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    if args.command in ("team", "ask", "chat", "serve"):
+    if args.command in ("team", "transfers", "ask", "chat", "serve"):
         warn_if_old()
+    if args.command == "backtest":
+        from fpl.backtest import report
+
+        print(report(query(DATABASE, sql("history"))))
+        return 0
     tools = Tools(DATABASE, load())
     if args.command == "team":
         print(show_team(tools.get_my_team()))
+    elif args.command == "transfers":
+        print(show_transfers(tools.suggest_transfers(args.gameweeks)))
     elif args.command == "fixtures":
         print(show_fixtures(tools.get_fixtures(args.club)))
     elif args.command == "rules":
@@ -88,6 +98,23 @@ def show_team(team: dict) -> str:
         if p["news"]:
             lines.append(f"{'':<13}{p['news']}")
     return "\n".join(lines)
+
+
+def show_transfers(result: dict) -> str:
+    if not result["suggestions"]:
+        return "No transfer is expected to make the team better."
+    lines = [
+        f"Next {result['gameweeks']} gameweeks, {result['free_transfers']} free transfers",
+        f"Expected points without a transfer: {result['expected_points_without_transfer']}",
+        "",
+        f"{'out':<18}{'in':<24}{'gain':>5}{'bank after':>12}",
+    ]
+    for s in result["suggestions"]:
+        player = f"{s['in']} ({s['club']})"
+        lines.append(f"{s['out']:<18}{player:<24}{s['gain']:>+5.1f}{s['bank_after']:>12.1f}")
+    if result["points_deducted"]:
+        lines += ["", "You have no free transfers, so each of these also costs 4 points."]
+    return "\n".join([*lines, "", "This is a forecast. With a small gain it is just as good to save the transfer."])
 
 
 def show_fixtures(result: dict) -> str:

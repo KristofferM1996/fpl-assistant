@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS appearances (
     assists   INTEGER NOT NULL,
     xg        REAL NOT NULL,
     xa        REAL NOT NULL,
+    clean_sheets  INTEGER NOT NULL,
+    conceded      INTEGER NOT NULL,
     PRIMARY KEY (player, gameweek)
 );
 

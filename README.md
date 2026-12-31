@@ -2,16 +2,18 @@
 
 [![Tests](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml)
 
-I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team before it answers.
+I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team, works out what every possible transfer is expected to give, and explains what it recommends.
 
-![A question in the terminal. The assistant looks up two players and the rules, recommends Bruno Fernandes as captain, and lists the rules it used.](docs/answer.png)
+![A question in the terminal. The assistant looks up two players and the rules, recommends Haaland as captain, and lists the rules it used.](docs/answer.png)
 
 This is a real answer from Claude Opus 5.6 on 31 December 2026.
 
 ```mermaid
 flowchart LR
     fpl[FPL's public API] -->|update| db[(SQLite database)]
-    db --> tools[Six read-only tools<br>Python and SQL]
+    db --> forecast[Forecast of points]
+    forecast --> tools
+    db --> tools[Seven read-only tools<br>Python and SQL]
     rules[The rules] -->|vector search| tools
     tools --> agent[Agent<br>Claude API]
     tools --> mcp[MCP server]
@@ -36,6 +38,7 @@ Replace 123456 with your own team number. It is in the address of your Points pa
 
 ```
 python -m fpl team
+python -m fpl transfers
 python -m fpl fixtures arsenal
 python -m fpl rules "Do I get my old team back afterwards?"
 ```
@@ -61,7 +64,7 @@ The folder has an `.mcp.json` file. Start `claude` in the folder, approve the se
 
 ### From the command line
 
-This uses the Claude API, which costs money per question. "Who should I sell this week?" used about 37,000 tokens in and 2,000 out, which is less than 0.20 US dollars.
+This uses the Claude API, which costs money per question. "Who should I sell this week?" used about 18,000 tokens in and 800 out, which is less than 0.10 US dollars.
 
 ```
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
@@ -74,10 +77,11 @@ The program shows each check while Claude works, then the answer, the rules it u
 
 | Tool | What it gives |
 |---|---|
-| `get_my_team` | Squad, bench, captain, selling prices, bank, free transfers, chips and injuries |
+| `get_my_team` | Squad, expected points, bench, captain, selling prices, bank, free transfers, chips and injuries |
 | `get_players` | Numbers for up to six players, to compare them |
 | `find_players` | The best available players in a position under a price |
 | `get_fixtures` | The next matches for a club, and how hard they are |
+| `suggest_transfers` | The best transfers for your team, and how much they are expected to give |
 | `check_transfer` | If a transfer is allowed, and what it costs |
 | `search_rules` | The rules that fit a question, with a source |
 
@@ -87,12 +91,25 @@ It cannot make a transfer or change your team.
 
 - **Python does the arithmetic.** Language models are unreliable at sums and rules with exceptions. Free transfers, selling prices and the limit of three players per club are calculated in `team.py`. I compared the calculation of free transfers with my own season, and it explains every points deduction FPL gave me.
 - **It never guesses a player.** Several players are called Wilson. The tool answers with their full names and clubs, and Claude has to choose or ask.
+- **The forecast looks at chances, not goals.** Goals are partly luck. The program uses expected goals and assists, and adjusts for the opponent, home or away, and how much the player has played lately. Few matches count less, so one good day does not decide.
 - **The database is opened read-only.** SQLite itself stops any change when the assistant is using it, so this does not depend on the prompt.
 - **An update is all or nothing.** FPL closes for a while around each deadline. If that happens halfway, the old data stays as it was.
 - **Finished gameweeks are only read once.** The first update reads every gameweek, and later ones only the current one.
 - **Double gameweeks are left out of the averages.** When a club plays twice in a gameweek, FPL adds the numbers together, so the program cannot tell which match they came from.
 - **My team number is not sent to Claude**, only the squad.
-- **One set of functions for both.** The agent and the MCP server use the same six functions.
+- **One set of functions for both.** The agent and the MCP server use the same seven functions.
+
+## How good is the forecast?
+
+`python -m fpl backtest` goes back in time. For each gameweek it makes a forecast from the gameweeks before, and compares it with what happened. I chose the settings on gameweeks 6 to 11 and tested on 12 to 17, so the test is not on the same matches.
+
+| Method | Average miss in points | Right order (rank correlation) |
+|---|---|---|
+| **Forecast** | **2.35** | **0.22** |
+| Average points this season | 2.38 | 0.19 |
+| Average points in the last 5 matches | 2.47 | 0.21 |
+
+This is 1,224 forecasts for players who start regularly. The forecast was best on both measures, but only by a little, and six gameweeks could be chance. A single match is mostly luck. That is why the assistant is told to say what is uncertain, and that a small gain is no reason to use a transfer.
 
 ## How well does the rule search work?
 
@@ -125,7 +142,8 @@ The tests use a made-up FPL with six clubs, so they need no key. They also hide 
 
 ## Limits
 
-- It does not predict points. It shows what has happened and what the fixtures look like.
+- The forecast does not know about news from today, new signings, or who takes the penalties. A player who has been injured for a while looks worse than he is.
+- It suggests one transfer at a time, not two that only work together.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.
 - When a player changes club, his old matches no longer count for the old club, so its numbers become a little too low.
 - The rules are my own summary for 2026/27. [FPL's rules](https://fantasy.premierleague.com/help/rules) are the ones that count.

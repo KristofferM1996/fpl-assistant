@@ -11,8 +11,9 @@ from typing import Literal
 
 from fpl.database import query, sql
 from fpl.documents import Section
+from fpl.forecast import Forecast
 from fpl.search import SearchIndex
-from fpl.team import check_transfers, selling_price
+from fpl.team import best_eleven, check_transfers, selling_price
 
 STATUS = {
     "a": "available",
@@ -22,7 +23,15 @@ STATUS = {
     "u": "has left the club",
     "n": "cannot play this match",
 }
-SORT = {"points": "points", "form": "form", "last5_points": "last5_points", "last5_xg": "last5_xg", "price": "price"}
+# Column to sort by. None means that it is not in the database, but worked out afterwards.
+SORT = {
+    "points": "points",
+    "form": "form",
+    "last5_points": "last5_points",
+    "last5_xg": "last5_xg",
+    "price": "price",
+    "expected_points": None,
+}
 Position = Literal["GKP", "DEF", "MID", "FWD"]
 
 
@@ -37,6 +46,10 @@ def plain(text: str) -> str:
     return " ".join(text.split())
 
 
+def _rounded(values: list[float]) -> list[float]:
+    return [round(v, 1) for v in values]
+
+
 class Tools:
     def __init__(self, database: Path, rules: list[Section], embedder: Callable | None = None) -> None:
         self.database = database
@@ -48,17 +61,19 @@ class Tools:
             self.get_players,
             self.find_players,
             self.get_fixtures,
+            self.suggest_transfers,
             self.check_transfer,
             self.search_rules,
         ]
 
     def get_my_team(self) -> dict:
         """Get the user's squad with captain, bench, selling prices, money in the bank, free transfers, chips used,
-        injuries and each player's next three fixtures. Transfers made for the next gameweek are not included,
-        because FPL keeps them secret until the deadline."""
+        injuries and each player's next three fixtures with the points he is expected to get. Transfers made for the
+        next gameweek are not included, because FPL keeps them secret until the deadline."""
         squad = self._squad()
         facts = self._facts()
         fixtures = self._fixtures(3)
+        expected = self._expected(squad, 3)
         return self._stamp(
             {
                 "squad_from_gameweek": int(facts["squad_gameweek"]),
@@ -71,6 +86,7 @@ class Tools:
                         "place": "starts" if p["slot"] <= 11 else f"bench {p['slot'] - 11}",
                         "role": "captain" if p["is_captain"] else "vice-captain" if p["is_vice"] else None,
                         "selling_price": p["selling_price"] / 10,
+                        "expected_points": _rounded(expected[p["id"]]),
                         "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
                     }
                     for p in squad
@@ -79,16 +95,22 @@ class Tools:
         )
 
     def get_players(self, names: list[str]) -> dict:
-        """Get price, points, form, expected goals and assists, injuries and the next five fixtures for up to
-        six players. Use it to compare players."""
+        """Get price, points, form, expected goals and assists, injuries, and fixtures with expected points
+        for the next five gameweeks, for up to six players. Use it to compare players."""
         if not 1 <= len(names) <= 6:
             raise ToolProblem("Give one to six names.")
         fixtures = self._fixtures(5)
+        players = self._find(names)
+        expected = self._expected(players, 5)
         return self._stamp(
             {
                 "players": [
-                    self._show(p) | {"next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"])}
-                    for p in self._find(names)
+                    self._show(p)
+                    | {
+                        "expected_points": _rounded(expected[p["id"]]),
+                        "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
+                    }
+                    for p in players
                 ]
             }
         )
@@ -97,11 +119,12 @@ class Tools:
         self,
         position: Position,
         max_price: float,
-        sort_by: Literal["points", "form", "last5_points", "last5_xg", "price"] = "last5_points",
+        sort_by: Literal["expected_points", "points", "form", "last5_points", "last5_xg", "price"] = "expected_points",
         club: str | None = None,
     ) -> dict:
         """Find the ten best players in a position up to a price in millions, for example to replace someone.
-        Only players who are available and have played in the last five gameweeks are included."""
+        Only players who are available and have played in the last five gameweeks are included.
+        expected_points is a forecast for the next three gameweeks together."""
         if sort_by not in SORT:
             raise ToolProblem(f"Sort by one of: {', '.join(SORT)}")
         club_id = self._club(club)["id"] if club else None
@@ -109,15 +132,23 @@ class Tools:
             self.database,
             f"""SELECT * FROM ({sql("players")})
                 WHERE position = ? AND price <= ? AND status = 'a' AND last5_minutes > 0 AND (? IS NULL OR club_id = ?)
-                ORDER BY {SORT[sort_by]} DESC, points DESC, id LIMIT 10""",
+                ORDER BY {SORT[sort_by] or "points"} DESC, points DESC, id""",
             (position, round(max_price * 10), club_id, club_id),
         )
         fixtures = self._fixtures(3)
+        expected = self._expected(rows, 3)
+        if sort_by == "expected_points":
+            rows.sort(key=lambda p: -sum(expected[p["id"]]))
+        rows = rows[:10]
         return self._stamp(
             {
                 "sorted_by": sort_by,
                 "players": [
-                    self._show(p) | {"next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"])}
+                    self._show(p)
+                    | {
+                        "expected_points": _rounded(expected[p["id"]]),
+                        "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
+                    }
                     for p in rows
                 ],
             }
@@ -131,6 +162,58 @@ class Tools:
             raise ToolProblem("Ask for 1 to 10 gameweeks.")
         found = self._club(club)
         return self._stamp({"club": found["name"], "gameweeks": self._fixtures(gameweeks)[found["id"]]})
+
+    def suggest_transfers(self, gameweeks: int = 3, count: int = 5) -> dict:
+        """Find the best single transfers for the user's team. Every allowed transfer is tried. gain is how many more
+        points the best line-up is expected to give over the gameweeks, before any points deducted. It is a forecast
+        from chances, playing time and opponents, and it misses by more than two points per player and match. So a small
+        gain means that it is just as good to save the transfer. It does not know about news from today."""
+        if not 1 <= gameweeks <= 8 or not 1 <= count <= 10:
+            raise ToolProblem("Ask for 1 to 8 gameweeks and 1 to 10 suggestions.")
+        squad, facts = self._squad(), self._facts()
+        bank, free = int(facts["bank"]), int(facts["free_transfers"])
+        players = query(self.database, sql("players"))
+        expected = self._expected(players, gameweeks)
+
+        def total(team: list[dict]) -> float:
+            weeks = range(len(expected[team[0]["id"]]))
+            return sum(best_eleven([(p["position"], expected[p["id"]][w]) for p in team]) for w in weeks)
+
+        now = total(squad)
+        found = []
+        for out in squad:
+            rest = [p for p in squad if p is not out]
+            for new in players:
+                if (
+                    new["position"] == out["position"]
+                    and new["status"] == "a"
+                    and new["price"] <= out["selling_price"] + bank
+                    and sum(expected[new["id"]]) > sum(expected[out["id"]])
+                    and check_transfers(squad, [out], [new], bank, free)["allowed"]
+                ):
+                    found.append((total([*rest, new]) - now, out, new))
+        found.sort(key=lambda f: -f[0])
+        return self._stamp(
+            {
+                "gameweeks": gameweeks,
+                "expected_points_without_transfer": round(now, 1),
+                "free_transfers": free,
+                "points_deducted": 0 if free else 4,
+                "suggestions": [
+                    {
+                        "out": out["name"],
+                        "in": new["name"],
+                        "in_full_name": new["full_name"],
+                        "club": new["club"],
+                        "gain": round(gain, 1),
+                        "bank_after": (bank + out["selling_price"] - new["price"]) / 10,
+                        "expected_points_out": _rounded(expected[out["id"]]),
+                        "expected_points_in": _rounded(expected[new["id"]]),
+                    }
+                    for gain, out, new in found[:count]
+                ],
+            }
+        )
 
     def check_transfer(self, players_out: list[str], players_in: list[str]) -> dict:
         """Check if transfers in the user's team are allowed by the rules and the budget, and how many points they
@@ -148,6 +231,23 @@ class Tools:
         return self.rules.search(query)
 
     # What the tools above are made of
+
+    def _expected(self, players: list[dict], gameweeks: int) -> dict[int, list[float]]:
+        """Expected points for each of the next gameweeks. An injured player gets less, and 0 if he cannot play."""
+        forecast = Forecast(query(self.database, sql("history")))
+        clubs = {c["code"]: c["id"] for c in query(self.database, "SELECT id, code FROM clubs")}
+        fixtures = self._fixtures(gameweeks)
+        result = {}
+        for p in players:
+            fit = (100 if p["status"] == "a" else 0) if p["chance_next"] is None else p["chance_next"]
+            result[p["id"]] = [
+                sum(
+                    fit / 100 * (forecast.points(p["id"], clubs[m["opponent"]], m["venue"] == "home") or 0)
+                    for m in week["matches"]
+                )
+                for week in fixtures[p["club_id"]]
+            ]
+        return result
 
     def _facts(self) -> dict:
         return {f["name"]: f["value"] for f in query(self.database, "SELECT * FROM facts")}
