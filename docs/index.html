@@ -8,161 +8,235 @@
 <style>
 :root {
   color-scheme: light dark;
-  --page: #f6f7f5; --card: #ffffff; --ink: #191919; --soft: #5c625e; --line: #dfe3df;
-  --accent: #1b6b43; --bar: #257de0; --chat: #eef3ef;
-  --d1: #6ea8ec; --d2: #c3dbf7; --d3: #ececec; --d4: #f6c6c4; --d5: #ea8583;
-  --on-diff: #191919;
+  --page: #f3f5ef; --card: #ffffff; --ink: #14201a; --soft: #56635b; --line: #d9dfd5;
+  --accent: #14703f; --chat: #dff0e3;
+  --night: #0a2f1e; --deep: #0f4229; --chalk: #f6fbf4; --mint: #b9d8c4; --yellow: #ffd23f;
+  --d1: #6ea8ec; --d2: #c3dbf7; --d3: #e9ebe6; --d4: #f6c6c4; --d5: #ea8583; --on-diff: #191919;
+  --wide: "Bahnschrift", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #101311; --card: #191d1a; --ink: #eef1ee; --soft: #a2aaa4; --line: #2f3631;
-    --accent: #63c793; --bar: #338ced; --chat: #212722;
-    --d1: #2562ad; --d2: #243d5f; --d3: #383838; --d4: #633030; --d5: #a33b3c;
-    --on-diff: #ffffff;
+    --page: #0c1410; --card: #15201a; --ink: #ecf3ed; --soft: #a0afa5; --line: #2a3a31;
+    --accent: #6fd39b; --chat: #1d4a32;
+    --d1: #2562ad; --d2: #243d5f; --d3: #343a36; --d4: #633030; --d5: #a33b3c; --on-diff: #ffffff;
   }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 system-ui, "Segoe UI", sans-serif; }
-main, header, footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
-header { padding-top: 44px; padding-bottom: 28px; }
-h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; letter-spacing: -.02em; margin: 0 0 12px; }
-h2 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 4px; }
-p { margin: 0 0 12px; max-width: 66ch; }
-a { color: var(--accent); }
-.lead { font-size: 1.13rem; }
-.soft { color: var(--soft); font-size: .92rem; }
-section { margin-bottom: 52px; }
-.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+h1, h2, h3, .big { font-family: var(--wide); font-stretch: condensed; font-weight: 700; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(3.2rem, 6.4vw, 5.4rem); line-height: .92; letter-spacing: -.015em; }
+h2 { font-size: clamp(2rem, 3.6vw, 2.9rem); line-height: 1.02; letter-spacing: -.01em; }
+h3 { font-size: 1.3rem; line-height: 1.15; }
+p { margin: 0 0 12px; max-width: 62ch; }
+.soft { color: var(--soft); }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--bar); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 
-.pitch { background: #1b6b43; border-radius: 14px; padding: 22px 8px 18px; color: #fff; position: relative; overflow: hidden; }
-.pitch::before { content: ""; position: absolute; inset: 10px; border: 2px solid rgb(255 255 255 / .2); border-radius: 6px; }
-.pitch::after { content: ""; position: absolute; left: 50%; top: 10px; width: 44%; height: 116px; translate: -50% 0;
-  border: 2px solid rgb(255 255 255 / .2); border-top: 0; }
-.row { position: relative; z-index: 1; display: flex; justify-content: center; gap: 4px; margin-bottom: 12px; }
-.player { flex: 0 1 108px; min-width: 0; text-align: center; font-size: .8rem; line-height: 1.3; }
-.player svg { width: 46px; height: 42px; display: block; margin: 0 auto 3px; }
-.shirt { position: relative; width: 58px; margin: 0 auto; }
-.badge { position: absolute; right: -2px; top: -5px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px;
-  background: #fff; color: #191919; font-weight: 700; font-size: .75rem; line-height: 21px; }
-.name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.points { font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
-.new .name { background: #fff; color: #191919; border-radius: 4px; }
-.bench { display: flex; justify-content: center; gap: 4px; padding: 14px 8px; border: 1px solid var(--line);
-  border-radius: 14px; margin-top: 10px; background: var(--card); }
-.numbers { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 16px; padding: 0; list-style: none; }
-.numbers b { display: block; font-size: 1.5rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+/* The first screen: the team on the grass, under the floodlights */
+.hero { color: var(--chalk); background:
+    radial-gradient(60% 55% at 72% 0%, rgb(196 255 214 / .26), transparent 70%),
+    linear-gradient(var(--deep), var(--night)); overflow: hidden; }
+.hero .wrap { padding-top: 36px; padding-bottom: 48px; display: grid; gap: 28px 52px; align-items: start;
+  grid-template: "intro field" auto "moves field" 1fr / minmax(0, 1fr) minmax(0, 1.28fr); }
+.intro { grid-area: intro; } .field { grid-area: field; } .best { grid-area: moves; }
+.intro p { color: var(--mint); margin: 16px 0 0; max-width: 46ch; }
+.intro .lead { color: var(--chalk); font-size: 1.16rem; }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.links a { padding: 10px 20px; border-radius: 6px; font-weight: 650; text-decoration: none; color: var(--chalk); border: 2px solid rgb(255 255 255 / .35); }
+.links a.first { background: var(--yellow); border-color: var(--yellow); color: #1c1a08; }
+.links a:hover { border-color: #fff; }
 
-.moves { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
-.move { width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px;
-  display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
-.move:hover { border-color: var(--soft); }
-.move[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.move b { font-variant-numeric: tabular-nums; }
-.track { grid-column: 1 / -1; height: 6px; margin-top: 5px; }
-.track i { display: block; height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; }
+.numbers { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; color: var(--mint); font-size: .84rem; line-height: 1.2; }
+.numbers b { display: block; font: 700 1.9rem/1 var(--wide); font-stretch: condensed; color: var(--chalk); font-variant-numeric: tabular-nums; }
+.numbers li:first-child b { color: var(--yellow); }
+.pitch { position: relative; padding: 30px 0 32px; margin-top: 20px; }
+.grass { position: absolute; inset: -42% 1% 0; transform: perspective(1500px) rotateX(38deg); transform-origin: 50% 100%; border-radius: 8px;
+  background: repeating-linear-gradient(#2f9150 0 12.5%, #28824a 12.5% 25%); box-shadow: 0 26px 60px rgb(0 0 0 / .45); }
+.grass::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: radial-gradient(75% 60% at 50% 25%, rgb(255 255 255 / .2), transparent); }
+.grass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.row { position: relative; display: flex; justify-content: center; gap: 1.2%; margin-bottom: 24px; }
+.row:last-child { margin-bottom: 0; }
+.player { flex: 0 1 116px; min-width: 0; text-align: center; font-size: .82rem; line-height: 1.25; }
+.shirt { display: block; margin: 0 auto; }
+.top { position: relative; width: 74px; margin: 0 auto -3px; }
+.top .shirt { width: 74px; height: 68px; filter: drop-shadow(0 5px 4px rgb(0 0 0 / .32)); }
+.captain { position: absolute; right: -7px; top: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--yellow); color: #1c1a08; font-weight: 800; font-size: .82rem; line-height: 24px; }
+.name { position: relative; background: #fff; color: #14201a; font-weight: 700; padding: 3px 5px; border-radius: 5px 5px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; background: var(--night); color: var(--mint); padding: 3px 8px; border-radius: 0 0 5px 5px; white-space: nowrap; }
+.match b { font: 700 1.08rem/1.2 var(--wide); color: #fff; font-variant-numeric: tabular-nums; }
+.new .name { background: var(--yellow); }
+.new { animation: arrive .45s cubic-bezier(.2, .9, .3, 1.25); }
+@keyframes arrive { from { transform: translateY(-26px) scale(.86); opacity: 0; } }
+.bench { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 16px; margin-top: 18px; padding: 12px 16px; border-radius: 8px; background: rgb(0 0 0 / .24); }
+.bench > h3 { color: var(--mint); font-size: 1.05rem; }
+.bench > div { display: flex; justify-content: space-around; gap: 6px; }
+.bench .top, .bench .top .shirt { width: 46px; height: 42px; }
 
-.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.tabs button { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 7px 15px; text-align: left; }
-.tabs button[aria-pressed="true"] { background: var(--ink); color: var(--page); border-color: var(--ink); }
-.talk { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
-.question { background: var(--chat); border-radius: 12px; padding: 10px 15px; width: fit-content; max-width: 100%; margin: 0 0 16px auto; }
-.steps { margin: 0 0 16px; padding: 0; list-style: none; font: .84rem/1.6 ui-monospace, Consolas, monospace; color: var(--soft); overflow-wrap: anywhere; }
-.steps li::before { content: "✓ "; color: var(--accent); font-weight: 700; }
-.answer { white-space: pre-line; max-width: 72ch; }
-.asking { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 14px; }
-.asking .tabs { display: grid; margin: 0; }
-.asking .tabs button { border-radius: 10px; }
-.code { display: inline-block; margin-top: 6px; padding: 9px 18px; border-radius: 8px; background: var(--ink); color: var(--page); text-decoration: none; font-weight: 600; }
-.rules { margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
+.best > p { color: var(--mint); font-size: .93rem; margin: 6px 0 0; }
+.moves { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 7px; }
+.move { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 13px; text-align: left;
+  color: var(--chalk); background: rgb(255 255 255 / .08); border: 2px solid transparent; border-radius: 8px; padding: 8px 14px 8px 10px; transition: background .15s; }
+.move:hover { background: rgb(255 255 255 / .15); }
+.move[aria-pressed="true"] { border-color: var(--yellow); background: rgb(255 210 63 / .13); }
+.swap { display: flex; align-items: center; }
+.swap .shirt { width: 38px; height: 35px; }
+.swap .shirt:first-child { opacity: .5; margin-right: -8px; }
+.move strong { display: block; line-height: 1.25; }
+.move small { color: var(--mint); font-size: .84rem; }
+.gain { font: 700 1.75rem/1 var(--wide); color: var(--yellow); font-variant-numeric: tabular-nums; }
+
+/* The rest of the page */
+section { padding: 72px 0 0; }
+section > .soft { margin-top: 10px; }
+.asking { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; margin-top: 26px; }
+.tabs { display: grid; }
+.tabs button { background: none; border: 0; border-left: 4px solid var(--line); padding: 13px 16px; text-align: left; font-weight: 600; color: var(--soft); }
+.tabs button:hover { color: var(--ink); border-color: var(--soft); }
+.tabs button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); background: var(--card); }
+.question { background: var(--chat); border-radius: 18px 18px 4px 18px; padding: 12px 20px; width: fit-content; max-width: 85%; margin: 0 0 14px auto; font-weight: 600; }
+.reply { background: var(--card); border-radius: 18px 18px 18px 4px; padding: 24px 28px; box-shadow: 0 1px 2px rgb(10 47 30 / .1), 0 12px 32px rgb(10 47 30 / .07); }
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; font-size: .84rem; }
+.steps li { border: 1px solid var(--line); border-radius: 5px; padding: 3px 10px; color: var(--soft); }
+.steps li::before { content: "✓ "; color: var(--accent); font-weight: 800; }
+.answer > :first-child { font-size: 1.16rem; line-height: 1.45; font-weight: 600; }
+.answer p, .answer ul { margin: 0 0 13px; max-width: 78ch; }
+.answer ul { padding-left: 20px; } .answer li { margin-bottom: 4px; } .answer li::marker { color: var(--accent); }
+.answer h3 { font-size: 1.15rem; margin: 18px 0 6px; }
+.rules { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: .88rem; color: var(--soft); }
 .rules li { margin-bottom: 6px; max-width: 80ch; }
 
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; margin: 22px 0 10px; }
+.sides { display: inline-flex; border-radius: 8px; padding: 4px; background: var(--line); }
+.sides button { border: 0; background: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; }
+.sides button[aria-pressed="true"] { background: var(--accent); color: var(--page); }
+.key { display: flex; align-items: center; gap: 3px; font-size: .86rem; color: var(--soft); }
+.key span { width: 30px; text-align: center; border-radius: 4px; color: var(--on-diff); font-weight: 700; margin: 0 1px; }
 .scroll { overflow-x: auto; }
-table { border-collapse: separate; border-spacing: 2px; width: 100%; font-size: .9rem; }
-th { text-align: left; font-weight: 600; padding: 6px 8px; white-space: nowrap; }
-thead th { color: var(--soft); font-size: .82rem; }
-.grid td { padding: 0; min-width: 96px; }
-.cell { display: flex; justify-content: space-between; gap: 6px; padding: 7px 10px; border-radius: 4px; color: var(--on-diff); }
-.cell + .cell { margin-top: 2px; }
-.cell b { font-variant-numeric: tabular-nums; }
+table { border-collapse: separate; width: 100%; font-size: .92rem; }
+th { text-align: left; font-weight: 650; white-space: nowrap; }
+.grid { border-spacing: 3px; }
+.grid thead th { font: 700 1.05rem/1.2 var(--wide); color: var(--soft); padding: 4px 12px; }
+.grid thead th:first-child { padding-left: 0; }
+.grid tbody th { position: sticky; left: 0; background: var(--page); padding: 0 14px 0 0; z-index: 1; }
+.club { display: flex; align-items: center; gap: 9px; } .club .shirt { width: 27px; height: 25px; margin: 0; }
+.grid td { padding: 0; min-width: 104px; }
+.cell { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 7px 12px; border-radius: 5px; color: var(--on-diff); }
+.cell + .cell { margin-top: 3px; }
+.cell b { font: 700 1.08rem/1.2 var(--wide); }
 .cell.none { color: var(--soft); }
-.grid tbody th { position: sticky; left: 0; background: var(--page); }
 .d1 { background: var(--d1); } .d2 { background: var(--d2); } .d3 { background: var(--d3); } .d4 { background: var(--d4); } .d5 { background: var(--d5); }
-.key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: .85rem; color: var(--soft); margin-bottom: 8px; }
-.key span { width: 28px; text-align: center; border-radius: 4px; color: var(--on-diff); }
-.plain { max-width: 620px; border-collapse: collapse; }
-.plain td, .plain th { border-bottom: 1px solid var(--line); padding: 9px 8px; }
-.plain td { text-align: right; font-variant-numeric: tabular-nums; }
-.plain thead th:not(:first-child) { text-align: right; white-space: normal; }
-.plain tr.best > * { font-weight: 700; }
-footer { border-top: 1px solid var(--line); padding-top: 22px; padding-bottom: 44px; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; padding-top: 80px; padding-bottom: 80px; }
+.two section { padding: 0; }
+.how { list-style: none; margin: 24px 0 0; padding: 0; }
+.how li { position: relative; padding: 0 0 22px 30px; border-left: 3px solid var(--accent); margin-left: 8px; }
+.how li:last-child { padding-bottom: 0; border-color: transparent; }
+.how li::before { content: ""; position: absolute; left: -10px; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--page); border: 4px solid var(--accent); }
+.how p { margin: 3px 0 0; color: var(--soft); }
+#test-text { margin-top: 24px; }
+.plain { border-spacing: 0; margin-top: 10px; }
+.plain td, .plain th { border-bottom: 1px solid var(--line); padding: 12px 8px; }
+.plain td { text-align: right; font: 700 1.35rem/1 var(--wide); font-variant-numeric: tabular-nums; color: var(--soft); }
+.plain thead th { white-space: normal; font-size: .84rem; font-weight: 500; color: var(--soft); vertical-align: bottom; }
+.plain thead th:not(:first-child) { text-align: right; }
+.plain tr.best td { color: var(--accent); font-size: 1.8rem; }
+footer { background: var(--night); color: var(--mint); padding: 34px 0; }
+footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); font-weight: 650; }
 [hidden] { display: none !important; }
-@media (max-width: 860px) { .two, .asking { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 480px) {
-  .player { font-size: .72rem; } .player svg { width: 38px; height: 35px; } .shirt { width: 48px; } .talk { padding: 16px; }
+@media (max-width: 960px) {
+  .hero .wrap { grid-template: "intro" "field" "moves" / minmax(0, 1fr); gap: 32px; }
+  .asking, .two { grid-template-columns: minmax(0, 1fr); } .two { gap: 56px; }
 }
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; } .hero .wrap { padding-top: 28px; } section { padding-top: 56px; }
+  .grass { inset: -14% 0 0; transform: perspective(1500px) rotateX(24deg); } .row { margin-bottom: 14px; } .player { font-size: .7rem; } .name { padding: 2px 3px; }
+  .top, .top .shirt { width: 50px; height: 46px; } .captain { width: 20px; height: 20px; line-height: 20px; }
+  .match { flex-direction: column; align-items: center; gap: 0; padding: 2px 3px; }
+  .sides button { padding: 8px 10px; font-size: .88rem; }
+  .bench { grid-template-columns: 1fr; gap: 8px; padding: 12px 8px; } .reply { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .new { animation: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>FPL Assistant</h1>
-  <p class="lead">It works out how many points each player can be expected to get, tries every allowed transfer, and lets Claude explain what to do.</p>
-  <p class="soft" id="about"></p>
-  <a class="code" href="https://github.com/KristofferM1996/fpl-assistant">See the code on GitHub</a>
-</header>
-<main>
-  <section class="two">
-    <div>
-      <h2 id="team-title"></h2>
-      <p class="soft">Expected points in the next match. C is the captain, who counts twice.</p>
-      <div class="pitch" id="pitch"></div>
-      <div class="bench" id="bench" aria-label="Bench"></div>
+<header class="hero">
+  <div class="wrap">
+    <div class="intro">
+      <h1>FPL Assistant</h1>
+      <p class="lead">It works out how many points each player can be expected to get, tries every allowed transfer, and lets Claude explain what to do.</p>
+      <p id="about"></p>
+      <div class="links"><a class="first" href="https://github.com/KristofferM1996/fpl-assistant">See the code on GitHub</a><a href="#ask" id="to-ask">Read Claude's answers</a></div>
     </div>
-    <div>
-      <ul class="numbers" id="numbers"></ul>
+    <div class="field">
+      <div class="head"><h3 id="team-title"></h3><ul class="numbers" id="numbers"></ul></div>
+      <div class="pitch">
+        <div class="grass"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" aria-hidden="true">
+          <g><path vector-effect="non-scaling-stroke" d="M3 3H97V97H3z"/><path vector-effect="non-scaling-stroke" d="M24 3V27H76V3M38 3V12H62V3"/><path vector-effect="non-scaling-stroke" d="M40 27Q50 37 60 27M34 97Q50 72 66 97"/></g>
+        </svg></div>
+        <div id="pitch"></div>
+      </div>
+      <div class="bench"><h3>Bench</h3><div id="bench"></div></div>
+    </div>
+    <div class="best">
       <h2>Best transfers</h2>
-      <p class="soft" id="moves-text"></p>
+      <p id="moves-text"></p>
       <ul class="moves" id="moves"></ul>
-      <p class="soft">This is a forecast, and single matches are mostly luck. With a small gain it is just as good to save the transfer.</p>
+      <p>This is a forecast, and single matches are mostly luck. With a small gain it is just as good to save the transfer.</p>
     </div>
-  </section>
+  </div>
+</header>
+<main class="wrap">
   <section id="ask">
     <h2>Ask it anything about FPL</h2>
     <p class="soft" id="ask-text"></p>
     <div class="asking">
       <div class="tabs" id="tabs"></div>
-      <div class="talk" id="talk"></div>
+      <div id="talk"></div>
     </div>
   </section>
   <section>
     <h2>Who has the easiest matches?</h2>
     <p class="soft">The same match can be good for a forward and bad for a defender, so there are two ratings. They come from the chances the opponent has created and given away this season.</p>
-    <div class="tabs" id="sides"></div>
-    <div class="key">Easiest <span class="d1">1</span><span class="d2">2</span><span class="d3">3</span><span class="d4">4</span><span class="d5">5</span> Hardest</div>
+    <div class="bar">
+      <div class="sides" id="sides"></div>
+      <div class="key">Easiest <span class="d1">1</span><span class="d2">2</span><span class="d3">3</span><span class="d4">4</span><span class="d5">5</span> Hardest</div>
+    </div>
     <div class="scroll"><table class="grid" id="grid"></table></div>
   </section>
-  <section id="test">
-    <h2>Is the forecast any good?</h2>
-    <p id="test-text"></p>
-    <div class="scroll"><table class="plain" id="methods"></table></div>
-  </section>
+  <div class="two">
+    <section>
+      <h2>How it works</h2>
+      <ol class="how">
+        <li><h3>Fetches the numbers</h3><p>Python reads players, prices and matches from the FPL API and saves them in a SQL database.</p></li>
+        <li><h3>Forecasts the points</h3><p>Each player's chances are weighed against the next opponent, home or away.</p></li>
+        <li><h3>Tries the transfers</h3><p>Every single transfer the rules and the budget allow is compared.</p></li>
+        <li><h3>Claude explains</h3><p>Claude can only read, through seven tools. It works in the terminal with the Claude API, or in Claude Code with MCP.</p></li>
+      </ol>
+    </section>
+    <section id="test">
+      <h2>Is the forecast any good?</h2>
+      <p id="test-text"></p>
+      <div class="scroll"><table class="plain" id="methods"></table></div>
+    </section>
+  </div>
 </main>
-<footer>
-  <p>Built with Python, SQL, the Claude API and MCP.</p>
-  <p class="soft">A hobby project by Kristoffer Martinsen, written with AI coding agents. Not connected to the Premier League.</p>
-</footer>
+<footer><div class="wrap">
+  <p>A hobby project by Kristoffer Martinsen, written with AI coding agents. <a href="https://github.com/KristofferM1996/fpl-assistant">See the code</a></p>
+  <p>Not connected to the Premier League.</p>
+</div></footer>
 <script type="application/json" id="data">{"example":true,"gameweek":19,"deadline":"2027-01-01T18:30:00Z","data_from":"2026-12-31T02:02+00:00","bank":0.2,"free_transfers":1,"ahead":3,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Palmer","full_name":"Cole Palmer","club":"CHE","position":"MID","price":9.5,"news":null,"expected_points":[3.5,3.4,3.4],"next_fixtures":["GW19: NEW home, difficulty 5","GW20: CRY away, difficulty 1","GW21: SUN home, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Semenyo","full_name":"Antoine Semenyo","club":"MCI","position":"MID","price":8.1,"news":null,"expected_points":[2.2,2.1,2.2],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":52.6},"transfers":[{"out":"Semenyo","in":"Gibbs-White","club":"NFO","gain":5.6,"bank":0.4,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Gibbs-White","full_name":"Morgan Gibbs-White","club":"NFO","position":"MID","price":7.9,"news":null,"expected_points":[5.5,5.4,4.3],"next_fixtures":["GW19: FUL home, difficulty 3","GW20: HUL home, difficulty 5","GW21: MCI away, difficulty 3"],"new":true},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Palmer","full_name":"Cole Palmer","club":"CHE","position":"MID","price":9.5,"news":null,"expected_points":[3.5,3.4,3.4],"next_fixtures":["GW19: NEW home, difficulty 5","GW20: CRY away, difficulty 1","GW21: SUN home, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":55.1}},{"out":"Palmer","in":"Gibbs-White","club":"NFO","gain":5.0,"bank":1.8,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Gibbs-White","full_name":"Morgan Gibbs-White","club":"NFO","position":"MID","price":7.9,"news":null,"expected_points":[5.5,5.4,4.3],"next_fixtures":["GW19: FUL home, difficulty 3","GW20: HUL home, difficulty 5","GW21: MCI away, difficulty 3"],"new":true},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Semenyo","full_name":"Antoine Semenyo","club":"MCI","position":"MID","price":8.1,"news":null,"expected_points":[2.2,2.1,2.2],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":54.6}},{"out":"Semenyo","in":"Groß","club":"BHA","gain":4.9,"bank":1.9,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Groß","full_name":"Pascal Groß","club":"BHA","position":"MID","price":6.4,"news":null,"expected_points":[5.4,4.7,4.6],"next_fixtures":["GW19: MUN home, difficulty 1","GW20: BOU home, difficulty 3","GW21: BRE away, difficulty 2"],"new":true},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Palmer","full_name":"Cole Palmer","club":"CHE","position":"MID","price":9.5,"news":null,"expected_points":[3.5,3.4,3.4],"next_fixtures":["GW19: NEW home, difficulty 5","GW20: CRY away, difficulty 1","GW21: SUN home, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":55.0}},{"out":"Palmer","in":"Groß","club":"BHA","gain":4.4,"bank":3.3,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Groß","full_name":"Pascal Groß","club":"BHA","position":"MID","price":6.4,"news":null,"expected_points":[5.4,4.7,4.6],"next_fixtures":["GW19: MUN home, difficulty 1","GW20: BOU home, difficulty 3","GW21: BRE away, difficulty 2"],"new":true},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Semenyo","full_name":"Antoine Semenyo","club":"MCI","position":"MID","price":8.1,"news":null,"expected_points":[2.2,2.1,2.2],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":54.5}},{"out":"Semenyo","in":"Barnes","club":"NEW","gain":3.8,"bank":1.5,"team":{"starts":[{"name":"Haaland","full_name":"Erling Haaland","club":"MCI","position":"FWD","price":15.9,"news":null,"expected_points":[5.6,5.3,6.0],"next_fixtures":["GW19: TOT home, difficulty 4","GW20: LEE away, difficulty 5","GW21: NFO home, difficulty 3"]},{"name":"Gabriel","full_name":"Gabriel dos Santos Magalhães","club":"ARS","position":"DEF","price":8.4,"news":null,"expected_points":[5.2,4.6,4.7],"next_fixtures":["GW19: IPS home, difficulty 3","GW20: BRE home, difficulty 3","GW21: HUL away, difficulty 2"]},{"name":"Ødegaard","full_name":"Martin Ødegaard","club":"ARS","position":"MID","price":6.9,"news":null,"expected_points":[5.2,4.8,4.5],"next_fixtures":["GW19: IPS home, difficulty 1","GW20: BRE home, difficulty 2","GW21: HUL away, difficulty 1"]},{"name":"Szoboszlai","full_name":"Dominik Szoboszlai","club":"LIV","position":"MID","price":6.9,"news":null,"expected_points":[5.1,4.5,5.3],"next_fixtures":["GW19: COV home, difficulty 2","GW20: SUN away, difficulty 4","GW21: CRY home, difficulty 1"]},{"name":"Jacquet","full_name":"Jeremy Jacquet","club":"LIV","position":"DEF","price":5.3,"news":null,"expected_points":[4.8,4.0,4.7],"next_fixtures":["GW19: COV home, difficulty 1","GW20: SUN away, difficulty 3","GW21: CRY home, difficulty 1"]},{"name":"Barnes","full_name":"Harvey Barnes","club":"NEW","position":"MID","price":6.8,"news":null,"expected_points":[4.3,4.5,4.9],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 1","GW21: FUL home, difficulty 3"],"new":true},{"name":"Evanilson","full_name":"Francisco Evanilson de Lima Barbosa","club":"BOU","position":"FWD","price":6.5,"news":null,"expected_points":[3.9,3.4,4.2],"next_fixtures":["GW19: AVL home, difficulty 3","GW20: BHA away, difficulty 4","GW21: IPS home, difficulty 1"]},{"name":"Hall","full_name":"Lewis Hall","club":"NEW","position":"DEF","price":5.3,"news":null,"expected_points":[3.8,3.5,4.5],"next_fixtures":["GW19: CHE away, difficulty 3","GW20: MUN away, difficulty 5","GW21: FUL home, difficulty 1"]},{"name":"Muniz","full_name":"Rodrigo Muniz Carvalho","club":"FUL","position":"FWD","price":5.3,"news":null,"expected_points":[3.8,3.9,4.1],"next_fixtures":["GW19: NFO away, difficulty 5","GW20: TOT home, difficulty 4","GW21: NEW away, difficulty 1"]},{"name":"Palmer","full_name":"Cole Palmer","club":"CHE","position":"MID","price":9.5,"news":null,"expected_points":[3.5,3.4,3.4],"next_fixtures":["GW19: NEW home, difficulty 5","GW20: CRY away, difficulty 1","GW21: SUN home, difficulty 1"]},{"name":"Kinsky","full_name":"Antonín Kinský","club":"TOT","position":"GKP","price":4.5,"news":null,"expected_points":[3.1,3.8,3.9],"next_fixtures":["GW19: MCI away, difficulty 5","GW20: FUL away, difficulty 3","GW21: LEE home, difficulty 2"]}],"bench":[{"name":"Rushworth","full_name":"Carl Rushworth","club":"COV","position":"GKP","price":4.4,"news":null,"expected_points":[2.2,3.0,3.2],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Thomas","full_name":"Bobby Thomas","club":"COV","position":"DEF","price":3.9,"news":null,"expected_points":[3.0,3.9,4.1],"next_fixtures":["GW19: LIV away, difficulty 4","GW20: IPS away, difficulty 1","GW21: EVE home, difficulty 3"]},{"name":"Belloumi","full_name":"Mohamed Belloumi","club":"HUL","position":"MID","price":5.0,"news":null,"expected_points":[3.0,2.8,2.9],"next_fixtures":["GW19: SUN away, difficulty 4","GW20: NFO away, difficulty 5","GW21: ARS home, difficulty 5"]},{"name":"Davis","full_name":"Leif Davis","club":"IPS","position":"DEF","price":3.9,"news":null,"expected_points":[2.0,3.4,2.1],"next_fixtures":["GW19: ARS away, difficulty 5","GW20: COV home, difficulty 1","GW21: BOU away, difficulty 4"]}],"points":53.9}}],"fixtures":[{"name":"Arsenal","code":"ARS","gameweeks":[{"gameweek":19,"matches":[{"opponent":"IPS","venue":"home","attack":1,"defence":3}]},{"gameweek":20,"matches":[{"opponent":"BRE","venue":"home","attack":2,"defence":3}]},{"gameweek":21,"matches":[{"opponent":"HUL","venue":"away","attack":1,"defence":2}]},{"gameweek":22,"matches":[{"opponent":"NEW","venue":"home","attack":5,"defence":2}]},{"gameweek":23,"matches":[{"opponent":"MCI","venue":"away","attack":3,"defence":5}]},{"gameweek":24,"matches":[{"opponent":"LIV","venue":"home","attack":4,"defence":5}]}]},{"name":"Aston Villa","code":"AVL","gameweeks":[{"gameweek":19,"matches":[{"opponent":"BOU","venue":"away","attack":4,"defence":4}]},{"gameweek":20,"matches":[{"opponent":"EVE","venue":"away","attack":3,"defence":2}]},{"gameweek":21,"matches":[{"opponent":"MUN","venue":"home","attack":1,"defence":4}]},{"gameweek":22,"matches":[{"opponent":"FUL","venue":"away","attack":2,"defence":3}]},{"gameweek":23,"matches":[{"opponent":"IPS","venue":"home","attack":1,"defence":3}]},{"gameweek":24,"matches":[{"opponent":"SUN","venue":"away","attack":4,"defence":3}]}]},{"name":"Bournemouth","code":"BOU","gameweeks":[{"gameweek":19,"matches":[{"opponent":"AVL","venue":"home","attack":3,"defence":5}]},{"gameweek":20,"matches":[{"opponent":"BHA","venue":"away","attack":4,"defence":5}]},{"gameweek":21,"matches":[{"opponent":"IPS","venue":"home","attack":1,"defence":3}]},{"gameweek":22,"matches":[{"opponent":"NFO","venue":"away","attack":5,"defence":1}]},{"gameweek":23,"matches":[{"opponent":"FUL","venue":"home","attack":3,"defence":1}]},{"gameweek":24,"matches":[{"opponent":"LEE","venue":"away","attack":5,"defence":4}]}]},{"name":"Brentford","code":"BRE","gameweeks":[{"gameweek":19,"matches":[{"opponent":"CRY","venue":"home","attack":1,"defence":1}]},{"gameweek":20,"matches":[{"opponent":"ARS","venue":"away","attack":5,"defence":5}]},{"gameweek":21,"matches":[{"opponent":"BHA","venue":"home","attack":4,"defence":5}]},{"gameweek":22,"matches":[{"opponent":"EVE","venue":"away","attack":3,"defence":2}]},{"gameweek":23,"matches":[{"opponent":"MUN","venue":"home","attack":1,"defence":4}]},{"gameweek":24,"matches":[{"opponent":"NFO","venue":"away","attack":5,"defence":1}]}]},{"name":"Brighton","code":"BHA","gameweeks":[{"gameweek":19,"matches":[{"opponent":"MUN","venue":"home","attack":1,"defence":4}]},{"gameweek":20,"matches":[{"opponent":"BOU","venue":"home","attack":3,"defence":4}]},{"gameweek":21,"matches":[{"opponent":"BRE","venue":"away","attack":2,"defence":4}]},{"gameweek":22,"matches":[{"opponent":"MCI","venue":"home","attack":5,"defence":4}]},{"gameweek":23,"matches":[{"opponent":"NEW","venue":"away","attack":1,"defence":1}]},{"gameweek":24,"matches":[{"opponent":"HUL","venue":"home","attack":5,"defence":1}]}]},{"name":"Chelsea","code":"CHE","gameweeks":[{"gameweek":19,"matches":[{"opponent":"NEW","venue":"home","attack":5,"defence":2}]},{"gameweek":20,"matches":[{"opponent":"CRY","venue":"away","attack":1,"defence":2}]},{"gameweek":21,"matches":[{"opponent":"SUN","venue":"home","attack":1,"defence":2}]},{"gameweek":22,"matches":[{"opponent":"LEE","venue":"away","attack":5,"defence":4}]},{"gameweek":23,"matches":[{"opponent":"NFO","venue":"home","attack":3,"defence":5}]},{"gameweek":24,"matches":[{"opponent":"MUN","venue":"away","attack":1,"defence":5}]}]},{"name":"Coventry City","code":"COV","gameweeks":[{"gameweek":19,"matches":[{"opponent":"LIV","venue":"away","attack":4,"defence":4}]},{"gameweek":20,"matches":[{"opponent":"IPS","venue":"away","attack":2,"defence":1}]},{"gameweek":21,"matches":[{"opponent":"EVE","venue":"home","attack":2,"defence":3}]},{"gameweek":22,"matches":[{"opponent":"SUN","venue":"away","attack":4,"defence":3}]},{"gameweek":23,"matches":[{"opponent":"LEE","venue":"home","attack":4,"defence":2}]},{"gameweek":24,"matches":[{"opponent":"CRY","venue":"away","attack":1,"defence":2}]}]},{"name":"Crystal Palace","code":"CRY","gameweeks":[{"gameweek":19,"matches":[{"opponent":"BRE","venue":"away","attack":2,"defence":4}]},{"gameweek":20,"matches":[{"opponent":"CHE","venue":"home","attack":2,"defence":3}]},{"gameweek":21,"matches":[{"opponent":"LIV","venue":"away","attack":4,"defence":4}]},{"gameweek":22,"matches":[{"opponent":"TOT","venue":"home","attack":4,"defence":2}]},{"gameweek":23,"matches":[{"opponent":"HUL","venue":"away","attack":1,"defence":2}]},{"gameweek":24,"matches":[{"opponent":"COV","venue":"home","attack":2,"defence":1}]}]},{"name":"Everton","code":"EVE","gameweeks":[{"gameweek":19,"matches":[{"opponent":"LEE","venue":"away","attack":5,"defence":4}]},{"gameweek":20,"matches":[{"opponent":"AVL","venue":"home","attack":3,"defence":5}]},{"gameweek":21,"matches":[{"opponent":"COV","venue":"away","attack":2,"defence":1}]},{"gameweek":22,"matches":[{"opponent":"BRE","venue":"home","attack":2,"defence":3}]},{"gameweek":23,"matches":[{"opponent":"LIV","venue":"away","attack":4,"defence":4}]},{"gameweek":24,"matches":[{"opponent":"NEW","venue":"home","attack":5,"defence":2}]}]},{"name":"Fulham","code":"FUL","gameweeks":[{"gameweek":19,"matches":[{"opponent":"NFO","venue":"away","attack":5,"defence":1}]},{"gameweek":20,"matches":[{"opponent":"TOT","venue":"home","attack":4,"defence":2}]},{"gameweek":21,"matches":[{"opponent":"NEW","venue":"away","attack":1,"defence":1}]},{"gameweek":22,"matches":[{"opponent":"AVL","venue":"home","attack":3,"defence":5}]},{"gameweek":23,"matches":[{"opponent":"BOU","venue":"away","attack":4,"defence":4}]},{"gameweek":24,"matches":[{"opponent":"MCI","venue":"home","attack":5,"defence":4}]}]},{"name":"Hull City","code":"HUL","gameweeks":[{"gameweek":19,"matches":[{"opponent":"SUN","venue":"away","attack":4,"defence":3}]},{"gameweek":20,"matches":[{"opponent":"NFO","venue":"away","attack":5,"defence":1}]},{"gameweek":21,"matches":[{"opponent":"ARS","venue":"home","attack":5,"defence":4}]},{"gameweek":22,"matches":[{"opponent":"IPS","venue":"away","attack":2,"defence":1}]},{"gameweek":23,"matches":[{"opponent":"CRY","venue":"home","attack":1,"defence":1}]},{"gameweek":24,"matches":[{"opponent":"BHA","venue":"away","attack":4,"defence":5}]}]},{"name":"Ipswich Town","code":"IPS","gameweeks":[{"gameweek":19,"matches":[{"opponent":"ARS","venue":"away","attack":5,"defence":5}]},{"gameweek":20,"matches":[{"opponent":"COV","venue":"home","attack":2,"defence":1}]},{"gameweek":21,"matches":[{"opponent":"BOU","venue":"away","attack":4,"defence":4}]},{"gameweek":22,"matches":[{"opponent":"HUL","venue":"home","attack":5,"defence":1}]},{"gameweek":23,"matches":[{"opponent":"AVL","venue":"away","attack":3,"defence":2}]},{"gameweek":24,"matches":[{"opponent":"TOT","venue":"home","attack":4,"defence":2}]}]},{"name":"Leeds","code":"LEE","gameweeks":[{"gameweek":19,"matches":[{"opponent":"EVE","venue":"home","attack":2,"defence":3}]},{"gameweek":20,"matches":[{"opponent":"MCI","venue":"home","attack":5,"defence":4}]},{"gameweek":21,"matches":[{"opponent":"TOT","venue":"away","attack":5,"defence":3}]},{"gameweek":22,"matches":[{"opponent":"CHE","venue":"home","attack":2,"defence":3}]},{"gameweek":23,"matches":[{"opponent":"COV","venue":"away","attack":2,"defence":1}]},{"gameweek":24,"matches":[{"opponent":"BOU","venue":"home","attack":3,"defence":4}]}]},{"name":"Liverpool","code":"LIV","gameweeks":[{"gameweek":19,"matches":[{"opponent":"COV","venue":"home","attack":2,"defence":1}]},{"gameweek":20,"matches":[{"opponent":"SUN","venue":"away","attack":4,"defence":3}]},{"gameweek":21,"matches":[{"opponent":"CRY","venue":"home","attack":1,"defence":1}]},{"gameweek":22,"matches":[{"opponent":"MUN","venue":"away","attack":1,"defence":5}]},{"gameweek":23,"matches":[{"opponent":"EVE","venue":"home","attack":2,"defence":3}]},{"gameweek":24,"matches":[{"opponent":"ARS","venue":"away","attack":5,"defence":5}]}]},{"name":"Man City","code":"MCI","gameweeks":[{"gameweek":19,"matches":[{"opponent":"TOT","venue":"home","attack":4,"defence":2}]},{"gameweek":20,"matches":[{"opponent":"LEE","venue":"away","attack":5,"defence":4}]},{"gameweek":21,"matches":[{"opponent":"NFO","venue":"home","attack":3,"defence":5}]},{"gameweek":22,"matches":[{"opponent":"BHA","venue":"away","attack":4,"defence":5}]},{"gameweek":23,"matches":[{"opponent":"ARS","venue":"home","attack":5,"defence":4}]},{"gameweek":24,"matches":[{"opponent":"FUL","venue":"away","attack":2,"defence":3}]}]},{"name":"Man Utd","code":"MUN","gameweeks":[{"gameweek":19,"matches":[{"opponent":"BHA","venue":"away","attack":4,"defence":5}]},{"gameweek":20,"matches":[{"opponent":"NEW","venue":"home","attack":5,"defence":2}]},{"gameweek":21,"matches":[{"opponent":"AVL","venue":"away","attack":3,"defence":2}]},{"gameweek":22,"matches":[{"opponent":"LIV","venue":"home","attack":4,"defence":5}]},{"gameweek":23,"matches":[{"opponent":"BRE","venue":"away","attack":2,"defence":4}]},{"gameweek":24,"matches":[{"opponent":"CHE","venue":"home","attack":2,"defence":3}]}]},{"name":"Newcastle","code":"NEW","gameweeks":[{"gameweek":19,"matches":[{"opponent":"CHE","venue":"away","attack":3,"defence":3}]},{"gameweek":20,"matches":[{"opponent":"MUN","venue":"away","attack":1,"defence":5}]},{"gameweek":21,"matches":[{"opponent":"FUL","venue":"home","attack":3,"defence":1}]},{"gameweek":22,"matches":[{"opponent":"ARS","venue":"away","attack":5,"defence":5}]},{"gameweek":23,"matches":[{"opponent":"BHA","venue":"home","attack":4,"defence":5}]},{"gameweek":24,"matches":[{"opponent":"EVE","venue":"away","attack":3,"defence":2}]}]},{"name":"Nott'm Forest","code":"NFO","gameweeks":[{"gameweek":19,"matches":[{"opponent":"FUL","venue":"home","attack":3,"defence":1}]},{"gameweek":20,"matches":[{"opponent":"HUL","venue":"home","attack":5,"defence":1}]},{"gameweek":21,"matches":[{"opponent":"MCI","venue":"away","attack":3,"defence":5}]},{"gameweek":22,"matches":[{"opponent":"BOU","venue":"home","attack":3,"defence":4}]},{"gameweek":23,"matches":[{"opponent":"CHE","venue":"away","attack":3,"defence":3}]},{"gameweek":24,"matches":[{"opponent":"BRE","venue":"home","attack":2,"defence":3}]}]},{"name":"Spurs","code":"TOT","gameweeks":[{"gameweek":19,"matches":[{"opponent":"MCI","venue":"away","attack":3,"defence":5}]},{"gameweek":20,"matches":[{"opponent":"FUL","venue":"away","attack":2,"defence":3}]},{"gameweek":21,"matches":[{"opponent":"LEE","venue":"home","attack":4,"defence":2}]},{"gameweek":22,"matches":[{"opponent":"CRY","venue":"away","attack":1,"defence":2}]},{"gameweek":23,"matches":[{"opponent":"SUN","venue":"home","attack":1,"defence":2}]},{"gameweek":24,"matches":[{"opponent":"IPS","venue":"away","attack":2,"defence":1}]}]},{"name":"Sunderland","code":"SUN","gameweeks":[{"gameweek":19,"matches":[{"opponent":"HUL","venue":"home","attack":5,"defence":1}]},{"gameweek":20,"matches":[{"opponent":"LIV","venue":"home","attack":4,"defence":5}]},{"gameweek":21,"matches":[{"opponent":"CHE","venue":"away","attack":3,"defence":3}]},{"gameweek":22,"matches":[{"opponent":"COV","venue":"home","attack":2,"defence":1}]},{"gameweek":23,"matches":[{"opponent":"TOT","venue":"away","attack":5,"defence":3}]},{"gameweek":24,"matches":[{"opponent":"AVL","venue":"home","attack":3,"defence":5}]}]}],"backtest":{"first":12,"last":17,"methods":[{"name":"Forecast","miss":2.35,"order":0.22,"count":1224},{"name":"Average this season","miss":2.38,"order":0.19,"count":1224},{"name":"Average last 5","miss":2.47,"order":0.21,"count":1224}]},"conversations":[{"question":"Who should I sell this week?","steps":["get_my_team()","suggest_transfers()","get_players(names=['Gibbs-White', 'Groß', 'Semenyo'])"],"text":"Sell Semenyo and buy Groß (Brighton, 6.4m). It uses your one free transfer, costs no points and leaves 1.9m in the bank.\n\nWhy Semenyo:\n- He costs 8.1m but is on your bench, with only 6.5 expected points over the next three gameweeks, the lowest of your midfielders.\n- He played 274 of 450 minutes in the last five gameweeks and scored 10 points.\n- His fixtures are fairly hard for attackers: Tottenham (4 out of 5), Leeds away (5), Forest (3).\n\nWhy Groß:\n- He has 14.7 expected points over the same three gameweeks. Your best line-up gains about 4.9.\n- He played all 450 minutes in the last five and scored 29 points, with 1.94 expected goals and 1.58 expected assists.\n- His next three are Man Utd at home (1), Bournemouth at home (3) and Brentford away (2).\n\nThe alternative is Gibbs-White (7.9m). His forecast gain is slightly higher at 5.6, but that 0.7 difference is well within the forecast error. I prefer Groß because he is 1.5m cheaper and has scored more in the last five (29 points to 18).\n\nKeep Palmer for now. He is your next candidate to sell, with 10.3 expected points for 9.5m, but he scored 22 points in the last five and plays Crystal Palace away and Sunderland at home (both 1) after Newcastle.\n\nWhat is uncertain: Semenyo has no injury listed, and his 1.18 expected goals in the last five suggest he could score if he gets more minutes. The forecast can miss by more than two points per player per match. Check the team news before the deadline, 1 January at 18:30 UTC. I also can't see any transfers you have already made for this gameweek.","sources":[]},{"question":"Who should be my captain?","steps":["get_my_team()"],"text":"Captain Haaland for GW19, so keep the armband where it is.\n\nWhy Haaland:\n- He has the highest forecast in your squad: 5.6 points, at home to Tottenham.\n- In the last five gameweeks he has 39 points from 4.58 expected goals, playing all 450 minutes. Nobody else in your squad has more than 29 points in that time.\n- He is listed as available, with no injury news.\n\nThe closest alternatives:\n- Ødegaard: 5.2, home to Ipswich (attack difficulty 1, the easiest). 29 points in the last five.\n- Gabriel: 5.2, same match. 19 points in the last five.\n- Szoboszlai: 5.1, home to Coventry (difficulty 2). 28 points in the last five.\n\nWhat is uncertain: the forecast gap is only 0.4 points, and Haaland's fixture is harder (difficulty 4), so Ødegaard could easily outscore him in a single match. Haaland's form and expected goals still make him the better pick. He is also owned by 79% of managers, so going without him as captain could cost you rank if he scores.\n\nGabriel is fine as vice-captain: he has played every minute this season.\n\nThe deadline is 1 January, 18:30 UTC. My data is from 31 December, 02:02 UTC, so check the team news before then.","sources":[]},{"question":"Can I swap Palmer for Bruno Fernandes?","steps":["check_transfer(players_out=['Palmer'], players_in=['Bruno Fernandes'])","get_players(names=['Palmer', 'Bruno Fernandes'])","get_my_team()","suggest_transfers()","check_transfer(players_out=['Cole Palmer'], players_in=['Bruno Fernandes'])","get_players(names=['Cole Palmer', 'Bruno Fernandes', 'Morgan Gibbs-White', 'Antoine Semenyo'])","check_transfer(players_out=['Cole Palmer', 'Antoine Semenyo'], players_in=['Bruno Fernandes', 'Morgan Gibbs-White'])"],"text":"No, you are 2.1 million short. Bruno Fernandes costs 11.8, and you have 9.7 (9.5 from selling Palmer plus 0.2 in the bank).\n\nI recommend Semenyo to Gibbs-White (7.9) instead. It uses your one free transfer, costs no points and leaves 0.4 in the bank.\n\nExpected points over the next three gameweeks:\nGibbs-White: 15.2\nBruno Fernandes: 14.6\nPalmer: 10.3\nSemenyo: 6.5\n\nThe move adds about 5.6 points to your best line-up over those three gameweeks. Selling Palmer for Gibbs-White instead adds 5.0. Semenyo has played only 274 minutes in the last five gameweeks, against 450 for Gibbs-White. Both are listed as available.\n\nBruno is in better form, with 50 points in the last five gameweeks against 18 for Gibbs-White. Gibbs-White's chances have been better than his points suggest, though: 2.03 expected goals and 1.17 expected assists in that spell.\n\nThese are forecasts, and they typically miss by more than two points per player per match, so the gain is likely but not certain. Check the team news before the deadline on 1 January at 18:30 UTC. Any transfers you have already made for this gameweek are not visible to me.","sources":[]},{"question":"If I play my wildcard, do I lose the free transfers I have saved?","steps":["search_rules(query=wildcard saved free transfers kept)"],"text":"No. A wildcard leaves your saved total unchanged, so if you go in with 2, you come out with 2 the following week. [1] That also means you don't gain the usual extra one for that week.\n\nBefore you confirm it, remember that there is no undo once the chip is active. [2]","sources":[["rules#using-chips-together","Free transfers you have saved are kept when you play a Wildcard or a Free Hit. With 2 saved, you still have 2 in the gameweek after."],["rules#wildcard","You have two in a season: one from gameweek 2 to the gameweek 19 deadline, and one after that. It cannot be cancelled once it is played."]]}]}</script>
 <script>
 "use strict";
 const data = JSON.parse(document.getElementById("data").textContent);
 const byId = id => document.getElementById(id);
-// Shirt and sleeve colours
+// Shirt, sleeves and, for some clubs, stripes
 const KITS = {
-  ARS: ["#e02b2b", "#fff"], AVL: ["#7a1f3d", "#9cc9ee"], BOU: ["#c8202f", "#111"], BRE: ["#e23b3b", "#fff"], BHA: ["#1f5fc4", "#fff"],
-  CHE: ["#1c46b8", "#1c46b8"], COV: ["#7cc4ee", "#7cc4ee"], CRY: ["#1b4fa8", "#d0243a"], EVE: ["#1d3f9c", "#fff"], FUL: ["#fff", "#111"],
-  HUL: ["#f0a01c", "#111"], IPS: ["#2a55c8", "#fff"], LEE: ["#fff", "#f3cf2e"], LIV: ["#c3142d", "#c3142d"], MCI: ["#86c5ef", "#fff"],
-  MUN: ["#d8202a", "#111"], NEW: ["#1b1b1b", "#fff"], NFO: ["#d3202f", "#fff"], TOT: ["#fff", "#17264d"], SUN: ["#e0263a", "#fff"],
+  ARS: ["#e02b2b", "#fff"], AVL: ["#7a1f3d", "#9cc9ee"], BOU: ["#d32432", "#161616", "#161616"], BRE: ["#e23b3b", "#e23b3b", "#fff"], BHA: ["#1f5fc4", "#1f5fc4", "#fff"],
+  CHE: ["#1c46b8", "#1c46b8"], COV: ["#7cc4ee", "#7cc4ee"], CRY: ["#1b4fa8", "#1b4fa8", "#d0243a"], EVE: ["#1d3f9c", "#1d3f9c"], FUL: ["#fff", "#161616"],
+  HUL: ["#f0a01c", "#161616", "#161616"], IPS: ["#2a55c8", "#fff"], LEE: ["#fff", "#f3cf2e"], LIV: ["#c3142d", "#c3142d"], MCI: ["#86c5ef", "#86c5ef"],
+  MUN: ["#d8202a", "#d8202a"], NEW: ["#1b1b1b", "#1b1b1b", "#fff"], NFO: ["#d3202f", "#d3202f"], TOT: ["#fff", "#17264d"], SUN: ["#e0263a", "#e0263a", "#fff"],
 };
 
 // Text is always added as text, never as HTML
@@ -174,14 +248,19 @@ function el(tag, className, text) {
 }
 function shirt(club) {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
-  const [body, sleeves] = KITS[club] || ["#8a8f8b", "#8a8f8b"];
-  svg.setAttribute("viewBox", "0 0 46 42"); svg.setAttribute("aria-hidden", "true");
-  for (const [d, fill] of [["M14 3 2 11l5 9 6-4V9zM32 3l12 8-5 9-6-4V9z", sleeves], ["M14 3c3 4 15 4 18 0l2 6v30H12V9z", body]]) {
+  const [body, sleeves, stripes] = KITS[club] || ["#8a8f8b", "#8a8f8b"];
+  svg.setAttribute("viewBox", "0 0 46 42"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "shirt");
+  const add = (d, fill, outline) => {
     const path = document.createElementNS(ns, "path");
     path.setAttribute("d", d); path.setAttribute("fill", fill);
-    path.setAttribute("stroke", "rgb(0 0 0 / .35)"); path.setAttribute("stroke-linejoin", "round");
+    if (outline) { path.setAttribute("stroke", "rgb(0 0 0 / .3)"); path.setAttribute("stroke-width", ".7"); path.setAttribute("stroke-linejoin", "round"); }
     svg.append(path);
-  }
+  };
+  add("M15 3 2 11l5 9 6-3V8zM31 3l13 8-5 9-6-3V8z", sleeves, true);
+  add("M15 3c3 4 13 4 16 0l3 5-1 32H13L12 8z", body, true);
+  if (stripes) add("M16 4.2 18.2 5.6V40H15.4zM21.6 6h2.8v34h-2.8zM27.8 5.6 30 4.2 30.6 40h-2.8z", stripes);
+  add("M31 3l3 5-1 32h-5c2-12 2-24 3-37zM33 8l11 3-5 9-6-3z", "rgb(0 0 0 / .13)");
+  add("M15 3c3 4 13 4 16 0l-1.6-.8c-2.6 2.6-10.2 2.6-12.8 0z", "rgb(0 0 0 / .4)");
   return svg;
 }
 const signed = n => (n > 0 ? "+" : "") + n.toFixed(1);
@@ -192,12 +271,13 @@ const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric",
 const opponent = line => !line ? "" : line.replace(/^GW\d+: /, "").replace(/ home, difficulty \w+/g, " (H)").replace(/ away, difficulty \w+/g, " (A)").replace(" and ", ", ");
 
 function playerCard(p, captain) {
-  const card = el("div", "player" + (p.new ? " new" : "")), top = el("div", "shirt");
+  const card = el("div", "player" + (p.new ? " new" : "")), top = el("div", "top"), match = el("div", "match");
   top.append(shirt(p.club));
-  if (captain) { const c = el("span", "badge", "C"); c.title = "Captain"; top.append(c); }
+  if (captain) { const c = el("span", "captain", "C"); c.title = "Captain, who counts twice"; top.append(c); }
   const next = p.next_fixtures.map((line, i) => `${line.replace("difficulty", "difficulty for him")}, ${p.expected_points[i].toFixed(1)} points`);
   card.title = [`${p.full_name}, ${p.price.toFixed(1)}m`, ...next, p.news].filter(Boolean).join("\n");
-  card.append(top, el("div", "name", p.name), el("div", "", opponent(p.next_fixtures[0])), el("div", "points", (p.expected_points[0] ?? 0).toFixed(1)));
+  match.append(el("span", "", opponent(p.next_fixtures[0])), el("b", "", (p.expected_points[0] ?? 0).toFixed(1)));
+  card.append(top, el("div", "name", p.name), match);
   return card;
 }
 function showTeam(team, bank = data.bank, free = data.free_transfers) {
@@ -209,7 +289,7 @@ function showTeam(team, bank = data.bank, free = data.free_transfers) {
   byId("bench").replaceChildren(...team.bench.map(p => playerCard(p, false)));
   byId("numbers").replaceChildren(...[
     [team.points.toFixed(1), "expected points"], [`${bank.toFixed(1)}m`, "in the bank"], [free, free === 1 ? "free transfer" : "free transfers"],
-  ].map(([value, label]) => { const item = el("li", "soft"); item.append(el("b", "", value), label); item.firstChild.style.color = "var(--ink)"; return item; }));
+  ].map(([value, label]) => { const item = el("li"); item.append(el("b", "", value), label); return item; }));
 }
 function choose(group, chosen) {
   for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", button === chosen);
@@ -223,12 +303,13 @@ showTeam(data.team);
 byId("moves-text").textContent = data.transfers.length
   ? `Expected gain over the next ${plural(data.ahead, "gameweek")}. Choose one to see the team with the new player.`
   : "No transfer is expected to make the team better.";
-const most = Math.max(...data.transfers.map(t => t.gain), 0.1);
+const clubs = Object.fromEntries([...data.team.starts, ...data.team.bench].map(p => [p.name, p.club]));
 byId("moves").append(...data.transfers.map(t => {
-  const item = el("li"), button = el("button", "move"), track = el("span", "track"), bar = el("i");
+  const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
   button.type = "button"; button.setAttribute("aria-pressed", "false");
-  bar.style.width = `${Math.max(t.gain, 0) / most * 100}%`; track.append(bar);
-  button.append(el("span", "", `${t.out} → ${t.in} (${t.club})`), el("b", "", signed(t.gain)), el("span", "soft", `${t.bank.toFixed(1)}m left in the bank`), el("span"), track);
+  swap.append(shirt(clubs[t.out]), shirt(t.club));
+  text.append(el("strong", "", `${t.out} → ${t.in}`), el("small", "", `${t.bank.toFixed(1)}m left in the bank`));
+  button.append(swap, text, el("span", "gain", signed(t.gain)));
   button.onclick = () => {
     const on = button.getAttribute("aria-pressed") === "true";
     choose(byId("moves"), on ? null : button); on ? showTeam(data.team) : showTeam(t.team, t.bank, Math.max(data.free_transfers - 1, 0));
@@ -239,11 +320,27 @@ byId("moves").append(...data.transfers.map(t => {
 
 if (data.conversations.length) {
   byId("ask-text").textContent = "These are real answers from Claude about the team above. The green ticks are what it looked up first.";
+  const CHECKS = {
+    get_my_team: "The team", get_players: "Player numbers", find_players: "Other players", get_fixtures: "Fixtures",
+    suggest_transfers: "Best transfers", check_transfer: "Price and rules", search_rules: "The rule book",
+  };
+  // Blank lines split the answer into parts, "- " starts a point, and a short line that ends with : is a heading
+  const answer = text => {
+    const box = el("div", "answer");
+    for (const line of text.split("\n").filter(l => l.trim())) {
+      if (line.startsWith("- ")) {
+        if (box.lastChild?.tagName !== "UL") box.append(el("ul"));
+        box.lastChild.append(el("li", "", line.slice(2)));
+      } else box.append(/^.{1,60}:$/.test(line) ? el("h3", "", line.slice(0, -1)) : el("p", "", line));
+    }
+    return box;
+  };
   const show = c => {
-    const steps = el("ul", "steps"), rules = el("ol", "rules");
-    steps.append(...c.steps.map(s => el("li", "", s)));
+    const steps = el("ul", "steps"), rules = el("ol", "rules"), reply = el("div", "reply");
+    steps.append(...[...new Set(c.steps.map(s => CHECKS[s.split("(")[0]] ?? s))].map(s => el("li", "", s)));
     rules.append(...c.sources.map(([address, quote], i) => el("li", "", `[${i + 1}] ${address}: ${quote}`)));
-    byId("talk").replaceChildren(el("p", "question", c.question), steps, el("div", "answer", c.text), ...(c.sources.length ? [rules] : []));
+    reply.append(steps, answer(c.text), ...(c.sources.length ? [rules] : []));
+    byId("talk").replaceChildren(el("p", "question", c.question), reply);
   };
   byId("tabs").append(...data.conversations.map((c, i) => {
     const button = el("button", "", c.question);
@@ -252,7 +349,7 @@ if (data.conversations.length) {
     return button;
   }));
   show(data.conversations[0]);
-} else byId("ask").hidden = true;
+} else byId("ask").hidden = byId("to-ask").hidden = true;
 
 function showGrid(side) {
   const head = el("tr"), weeks = data.fixtures[0]?.gameweeks ?? [];
@@ -261,7 +358,8 @@ function showGrid(side) {
   const mean = club => { const r = ratings(club); return r.length ? r.reduce((a, b) => a + b) / r.length : 9; };
   const body = el("tbody");
   body.append(...[...data.fixtures].sort((a, b) => mean(a) - mean(b)).map(club => {
-    const row = el("tr"), name = el("th", "", club.name); name.scope = "row";
+    const row = el("tr"), name = el("th"), label = el("div", "club"); name.scope = "row";
+    label.append(shirt(club.code), club.name); name.append(label);
     row.append(name, ...club.gameweeks.map(w => {
       const cell = el("td");
       cell.append(...(w.matches.length ? w.matches.map(m => {
