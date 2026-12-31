@@ -1,0 +1,131 @@
+{
+  "answerable": [
+    {
+      "question": "How many players can I have from Arsenal?",
+      "source": "rules#squad-and-budget"
+    },
+    {
+      "question": "How much money do I have to build a team?",
+      "source": "rules#squad-and-budget"
+    },
+    {
+      "question": "Can I play with only two at the back?",
+      "source": "rules#starting-eleven-and-formation"
+    },
+    {
+      "question": "What if my skipper is injured and doesn't play?",
+      "source": "rules#captain-and-vice-captain"
+    },
+    {
+      "question": "My midfielder didn't show up, who comes in for him?",
+      "source": "rules#automatic-substitutions"
+    },
+    {
+      "question": "Can I roll my transfer to next week?",
+      "source": "rules#free-transfers"
+    },
+    {
+      "question": "What does a hit cost?",
+      "source": "rules#extra-transfers"
+    },
+    {
+      "question": "How many points do I lose if I bring in two extra guys?",
+      "source": "rules#extra-transfers"
+    },
+    {
+      "question": "Why do I get less than the current price when I sell someone?",
+      "source": "rules#buying-and-selling-prices"
+    },
+    {
+      "question": "I want to rebuild my whole team permanently",
+      "source": "rules#wildcard"
+    },
+    {
+      "question": "Do I get my old team back afterwards?",
+      "source": "rules#free-hit"
+    },
+    {
+      "question": "Which chip makes my subs score?",
+      "source": "rules#bench-boost"
+    },
+    {
+      "question": "How do I get three times the points for Haaland?",
+      "source": "rules#triple-captain"
+    },
+    {
+      "question": "Can I use two chips in the same week?",
+      "source": "rules#using-chips-together"
+    },
+    {
+      "question": "Do my saved transfers disappear when I wildcard?",
+      "source": "rules#using-chips-together"
+    },
+    {
+      "question": "What happens to chips I haven't used by Christmas?",
+      "source": "rules#using-chips-together"
+    },
+    {
+      "question": "How late can I change my team?",
+      "source": "rules#deadline"
+    },
+    {
+      "question": "Does a five minute cameo give anything?",
+      "source": "rules#points-for-playing-time"
+    },
+    {
+      "question": "How much is a goal from a centre-back worth?",
+      "source": "rules#points-for-goals"
+    },
+    {
+      "question": "Who gets the assist when a penalty is won?",
+      "source": "rules#points-for-assists"
+    },
+    {
+      "question": "He was taken off at 70 minutes and then they conceded, does he keep the shutout?",
+      "source": "rules#clean-sheets-and-goals-conceded"
+    },
+    {
+      "question": "Does my defender lose points when his team lets in goals?",
+      "source": "rules#clean-sheets-and-goals-conceded"
+    },
+    {
+      "question": "How many stops does a keeper need for a point?",
+      "source": "rules#saves-and-penalties"
+    },
+    {
+      "question": "How does a defender get points for tackles?",
+      "source": "rules#defensive-contributions"
+    },
+    {
+      "question": "What is defcon?",
+      "source": "rules#defensive-contributions"
+    },
+    {
+      "question": "How bad is getting sent off?",
+      "source": "rules#cards-and-own-goals"
+    },
+    {
+      "question": "What is BPS?",
+      "source": "rules#bonus-points"
+    },
+    {
+      "question": "Two players tied for the most bonus, who gets what?",
+      "source": "rules#bonus-points"
+    },
+    {
+      "question": "Can my score still change tomorrow?",
+      "source": "rules#when-points-are-final"
+    },
+    {
+      "question": "How do I play against my mates?",
+      "source": "rules#leagues"
+    }
+  ],
+  "unanswerable": [
+    "Which TV channel shows the match?",
+    "What is the offside rule?",
+    "How much does Haaland earn?",
+    "What do you win if you finish first in the world?",
+    "Who will win the Premier League?"
+  ]
+}

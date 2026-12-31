@@ -1,0 +1,5 @@
+anthropic==2.25.0
+fastembed==0.10.1
+httpx2==2.18.4
+mcp==2.4.1
+numpy==2.6.0

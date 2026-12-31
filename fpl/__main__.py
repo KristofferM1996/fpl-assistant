@@ -1,0 +1,134 @@
+import argparse
+import os
+import sys
+from datetime import UTC, datetime, timedelta
+
+import fpl
+from fpl.api import FplApi, FplError
+from fpl.database import DATABASE, query, update
+from fpl.tools import ToolProblem, Tools
+
+OLD = timedelta(hours=6)
+
+
+def arguments() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="python -m fpl", description=fpl.__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    new = commands.add_parser("update", help="get new data from FPL")
+    new.add_argument("--team", type=int, help="your team number, from the address of your Points page. Remembered.")
+    commands.add_parser("team", help="show your team and the next fixtures")
+    commands.add_parser("fixtures", help="show how hard the next matches are for a club").add_argument("club")
+    commands.add_parser("rules", help="search the rules, without a language model").add_argument("question")
+    commands.add_parser("ask", help="let Claude answer").add_argument("question")
+    commands.add_parser("evaluate", help="measure how often the right rule is found")
+    answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
+    answers.add_argument("--limit", type=int, default=5, help="questions of each kind (default 5)")
+    commands.add_parser("serve", help="start the MCP server")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = arguments()
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8")
+    try:
+        if args.command == "update":
+            print(update(DATABASE, FplApi(), args.team))
+            return 0
+        return run(args)
+    except (FplError, ToolProblem) as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+def run(args: argparse.Namespace) -> int:
+    from fpl.documents import load
+
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    if args.command in ("team", "ask", "serve"):
+        warn_if_old()
+    tools = Tools(DATABASE, load())
+    if args.command == "team":
+        print(show_team(tools.get_my_team()))
+    elif args.command == "fixtures":
+        print(show_fixtures(tools.get_fixtures(args.club)))
+    elif args.command == "rules":
+        for section in tools.search_rules(args.question):
+            print(f"{section.source}\n{section.text}\n")
+    elif args.command == "evaluate":
+        from fpl.evaluate import load_questions, report
+
+        print(report(tools.rules, load_questions()["answerable"]))
+    elif args.command == "serve":
+        from fpl.server import make_server
+
+        make_server(tools).run()
+    else:
+        return use_claude(args, tools)
+    return 0
+
+
+def warn_if_old() -> None:
+    [row] = query(DATABASE, "SELECT value FROM facts WHERE name = 'updated'")
+    if datetime.now(UTC) - datetime.fromisoformat(row["value"]) > OLD:
+        print("The data is more than 6 hours old. Run: python -m fpl update", file=sys.stderr)
+
+
+def show_team(team: dict) -> str:
+    lines = [
+        f"Gameweek {team['next_gameweek']}, deadline {team['next_deadline']}",
+        f"Bank {team['bank']:.1f}, free transfers {team['free_transfers_next_gameweek']}",
+        "",
+    ]
+    for p in team["players"]:
+        role = {"captain": " (C)", "vice-captain": " (V)"}.get(p["role"], "")
+        lines.append(f"{p['place']:<8} {p['position']} {p['name'] + role:<22} {p['next_fixtures'][0]}")
+        if p["news"]:
+            lines.append(f"{'':<13}{p['news']}")
+    return "\n".join(lines)
+
+
+def show_fixtures(result: dict) -> str:
+    lines = [result["club"], "", "      match      attack  defence"]
+    for week in result["gameweeks"]:
+        for m in week["matches"] or [{"opponent": "none", "venue": "", "attack": "", "defence": ""}]:
+            attack, defence = (m[side] if m[side] is not None else "?" for side in ("attack", "defence"))
+            lines.append(f"GW{week['gameweek']:<3} {m['opponent']} {m['venue']:<6} {attack:>6}  {defence:>7}")
+    return "\n".join([*lines, "", "1 is easiest and 5 is hardest"])
+
+
+def use_claude(args: argparse.Namespace, tools: Tools) -> int:
+    import anthropic
+
+    from fpl.agent import AgentError, ask
+    from fpl.evaluate import check_answers, load_questions
+
+    try:
+        if args.command == "evaluate-answers":
+            print(check_answers(load_questions(), lambda question: ask(question, tools), args.limit))
+            return 0
+        answer = ask(args.question, tools)
+    except AgentError as error:
+        print(error, file=sys.stderr)
+    except anthropic.AuthenticationError:
+        print("Claude did not accept the key or sign-in. See 'Ask Claude' in the README.", file=sys.stderr)
+    except anthropic.RateLimitError:
+        print("Too many requests right now. Try again in a minute.", file=sys.stderr)
+    except anthropic.APIStatusError as error:
+        print(f"Claude answered with an error: {error.message}", file=sys.stderr)
+    except anthropic.APIConnectionError:
+        print("Could not reach Claude. Check the internet connection.", file=sys.stderr)
+    except TypeError as error:  # what the SDK raises when this PC has no key or sign-in
+        if "authentication" not in str(error):
+            raise
+        print("No key or sign-in for Claude on this PC. See 'Ask Claude' in the README.", file=sys.stderr)
+    else:
+        for step in answer.steps:
+            print(f"> {step}")
+        print(f"\n{answer}\n\nTokens: {answer.input_tokens} in, {answer.output_tokens} out")
+        return 0
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

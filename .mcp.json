@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fpl": {
+      "command": "python",
+      "args": ["-m", "fpl", "serve"]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+# Your own data. The database also remembers your team number.
+/data/
