@@ -1,12 +1,14 @@
 """Runs the real Anthropic SDK against a made-up server, so the requests are checked too. Costs nothing."""
 
+import argparse
 import json
 
 import anthropic
 import httpx2
 import pytest
 
-from fpl.agent import MAX_ROUNDS, NOTHING_LOOKED_UP, AgentError, ask
+from fpl.__main__ import use_claude
+from fpl.agent import MAX_ROUNDS, NOTHING_LOOKED_UP, AgentError, Conversation, ask
 
 
 def text(value, *cited):
@@ -135,16 +137,39 @@ def test_an_unfinished_answer_is_not_shown(tools, reason):
         ask("?", tools, FakeClaude((reason, [text("Half an ans")])).client)
 
 
-def test_without_a_key_the_program_says_what_to_do(tools, monkeypatch, capsys):
-    import argparse
+def test_without_a_key_the_program_says_what_to_do(tools, monkeypatch, capsys, tmp_path):
+    question = argparse.Namespace(command="ask", question="?")
+    assert use_claude(question, tools) == 1  # the sign-in is missing or damaged
+    assert "did not accept the key or sign-in" in capsys.readouterr().err
 
-    from fpl.__main__ import use_claude
-
-    def no_key(*_):
-        return anthropic.Anthropic(api_key=None).beta.messages.create(model="m", max_tokens=1, messages=[])
-
-    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr("fpl.agent.ask", no_key)
-    assert use_claude(argparse.Namespace(command="ask", question="?"), tools) == 1
+    monkeypatch.delenv("ANTHROPIC_CONFIG_DIR")
+    for name in ("APPDATA", "HOME", "USERPROFILE"):
+        monkeypatch.setenv(name, str(tmp_path))
+    assert use_claude(question, tools) == 1  # never signed in
     assert "No key or sign-in" in capsys.readouterr().err
+
+
+def test_a_conversation_remembers_and_shows_the_checks_as_they_happen(tools):
+    claude = FakeClaude(
+        ("tool_use", [call("get_my_team")]),
+        ("end_turn", [text("Sell A.")]),
+        ("end_turn", [text("Captain B.")]),
+    )
+    seen = []
+    talk = Conversation(tools, claude.client, seen.append)
+    talk.ask("Who should I sell?")
+    assert seen == ["get_my_team()"]
+    # The numbers from the first question are still there, so there is no warning.
+    assert str(talk.ask("And the captain?")) == "Captain B."
+    first, last = claude.requests[1]["messages"], claude.requests[2]["messages"]
+    assert last[: len(first)] == first  # earlier messages are never changed
+    assert [m["role"] for m in last] == ["user", "assistant", "user", "assistant", "user"]
+
+
+def test_a_failed_question_does_not_disturb_the_next_one(tools):
+    claude = FakeClaude(("max_tokens", [text("Half")]), ("end_turn", [text("Fine.")]))
+    talk = Conversation(tools, claude.client)
+    with pytest.raises(AgentError):
+        talk.ask("First")
+    talk.ask("Second")
+    assert claude.requests[1]["messages"] == [{"role": "user", "content": "Second"}]

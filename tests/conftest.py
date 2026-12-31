@@ -26,6 +26,14 @@ class WordEmbedder:
         return self._vector(text)
 
 
+@pytest.fixture(autouse=True)
+def no_real_claude(monkeypatch, tmp_path):
+    """Hides keys and sign-ins on this PC, so that a test can never ask the real Claude and cost money."""
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "no-sign-in"))
+
+
 @pytest.fixture
 def fake() -> FakeFpl:
     return FakeFpl()

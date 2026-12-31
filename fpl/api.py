@@ -21,6 +21,8 @@ class FplApi:
             return response.json()
         except httpx2.HTTPStatusError as error:
             code = error.response.status_code
+            if code == 404 and path.startswith("entry/"):
+                raise FplError("FPL has no team with that number. It is in the address of your Points page.") from error
             hint = " FPL closes for a while around each deadline." if code == 503 else ""
             raise FplError(f"FPL answered {code} for {path}.{hint}") from error
         except (httpx2.HTTPError, ValueError) as error:

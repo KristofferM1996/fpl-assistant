@@ -4,6 +4,7 @@ import httpx2
 import pytest
 from fake_fpl import TEAM, player_id
 
+from fpl.__main__ import show_team
 from fpl.api import FplApi, FplError
 from fpl.database import query, sql, update
 
@@ -89,3 +90,18 @@ def test_the_team_number_is_remembered(fake, make):
     fake.asked.clear()
     make(None)
     assert f"entry/{TEAM}/history" in fake.asked
+
+
+def test_a_wrong_team_number_is_explained():
+    api = FplApi(httpx2.MockTransport(lambda request: httpx2.Response(404)))
+    with pytest.raises(FplError, match="no team with that number"):
+        api.team_history(1)
+
+
+def test_everything_still_works_after_the_last_gameweek(fake, make):
+    fake.current = 15
+    for fixture in fake.fixtures:
+        fixture["finished"] = True
+    team = make().get_my_team()
+    assert team["next_gameweek"] is None
+    assert "the season is over" in show_team(team)

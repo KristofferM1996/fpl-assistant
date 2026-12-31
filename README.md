@@ -4,6 +4,10 @@
 
 I play Fantasy Premier League (FPL), and before each deadline I used to check injuries, fixtures, prices and rules in different places. This assistant does the checking. I can ask "Who should I sell this week?", and it looks at my real team before it answers.
 
+![A question in the terminal. The assistant looks up two players and the rules, recommends Bruno Fernandes as captain, and lists the rules it used.](docs/answer.png)
+
+This is a real answer from Claude Opus 5.6 on 31 December 2026.
+
 ```mermaid
 flowchart LR
     fpl[FPL's public API] -->|update| db[(SQLite database)]
@@ -64,27 +68,7 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 python -m fpl ask "Who should I sell this week?"
 ```
 
-The program prints every check Claude made, the answer, the rules it used and the number of tokens. Set `FPL_MODEL` to use another model than `claude-opus-5-6`.
-
-## A real answer
-
-> **Is Haaland or Thiago the better forward for the next three gameweeks?**
-
-Claude Opus 5.6 looked up both players and answered (shortened):
-
-> **Haaland is the better pick over the next three gameweeks, but not by much.**
->
-> | | Haaland (15.9m) | Thiago (8.0m) |
-> |---|---|---|
-> | Points, last 5 | 39 | 33 |
-> | xG, last 5 | 4.58 | 3.62 |
-> | GW19 | TOT (H), difficulty 4 | CRY (H), difficulty 1 |
-> | GW20 | LEE (A), difficulty 5 | ARS (A), difficulty 5 |
-> | GW21 | NFO (H), difficulty 3 | BHA (H), difficulty 4 |
->
-> **What is uncertain:** three matches is a small sample, and one goal could reverse this.
-
-I asked Claude ten questions through the MCP server, about transfers, captains and rules, and checked the answers against the database and the rules. It stopped a transfer that would have given four players from one club, saw that a player was injured, and said that it did not know which TV channel shows a match.
+The program shows each check while Claude works, then the answer, the rules it used and the number of tokens. `python -m fpl chat` lets you ask more questions about the same thing, such as "And who should be captain?". Set `FPL_MODEL` to use another model than `claude-opus-5-6`.
 
 ## What the assistant can do
 
@@ -124,6 +108,12 @@ Combining the two is often recommended, but here it was worse, so the program us
 
 The rules are short enough that all of them would fit in the prompt. I search them anyway to get a source for each answer, and because I wanted to learn and measure it.
 
+## How good are the answers?
+
+I asked Claude ten questions through the MCP server, about transfers, captains and rules, and checked the answers against the database and the rules. It stopped a transfer that would have given four players from one club, saw that a player was injured, and said that it did not know which TV channel shows a match.
+
+`python -m fpl evaluate-answers` asks 10 rule questions, and 5 of them have no answer in the rules. Claude cited the right rule for the first five, and nothing for the others. Ten questions are too few to be sure, but the command makes it easy to check again after a change.
+
 ## Tests
 
 ```
@@ -131,9 +121,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests use a made-up FPL with six clubs, so they need no internet connection to FPL and no key. The real Anthropic SDK runs against a made-up server, and the MCP tools are called through a real MCP client.
-
-`python -m fpl evaluate-answers` lets Claude answer 10 rule questions, 5 of them without an answer in the rules, and checks the sources. On 31 December 2026, Claude Opus 5.6 cited the right rule for all five it could answer, and nothing for the other five.
+The tests use a made-up FPL with six clubs, so they need no key. They also hide any key or sign-in on your PC, so they can never cost money. The real Anthropic SDK runs against a made-up server, and the MCP tools are called through a real MCP client.
 
 ## Limits
 

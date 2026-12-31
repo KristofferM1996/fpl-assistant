@@ -20,6 +20,7 @@ def arguments() -> argparse.Namespace:
     commands.add_parser("fixtures", help="show how hard the next matches are for a club").add_argument("club")
     commands.add_parser("rules", help="search the rules, without a language model").add_argument("question")
     commands.add_parser("ask", help="let Claude answer").add_argument("question")
+    commands.add_parser("chat", help="ask Claude several questions in a row")
     commands.add_parser("evaluate", help="measure how often the right rule is found")
     answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
     answers.add_argument("--limit", type=int, default=5, help="questions of each kind (default 5)")
@@ -45,7 +46,7 @@ def run(args: argparse.Namespace) -> int:
     from fpl.documents import load
 
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    if args.command in ("team", "ask", "serve"):
+    if args.command in ("team", "ask", "chat", "serve"):
         warn_if_old()
     tools = Tools(DATABASE, load())
     if args.command == "team":
@@ -82,7 +83,8 @@ def show_team(team: dict) -> str:
     ]
     for p in team["players"]:
         role = {"captain": " (C)", "vice-captain": " (V)"}.get(p["role"], "")
-        lines.append(f"{p['place']:<8} {p['position']} {p['name'] + role:<22} {p['next_fixtures'][0]}")
+        fixture = p["next_fixtures"][0] if p["next_fixtures"] else "the season is over"
+        lines.append(f"{p['place']:<8} {p['position']} {p['name'] + role:<22} {fixture}")
         if p["news"]:
             lines.append(f"{'':<13}{p['news']}")
     return "\n".join(lines)
@@ -100,17 +102,22 @@ def show_fixtures(result: dict) -> str:
 def use_claude(args: argparse.Namespace, tools: Tools) -> int:
     import anthropic
 
-    from fpl.agent import AgentError, ask
+    from fpl.agent import AgentError, Conversation, ask
     from fpl.evaluate import check_answers, load_questions
 
     try:
         if args.command == "evaluate-answers":
             print(check_answers(load_questions(), lambda question: ask(question, tools), args.limit))
             return 0
-        answer = ask(args.question, tools)
+        talk = Conversation(tools, on_step=lambda step: print(f"> {step}", flush=True))
+        if args.command == "chat":
+            chat(talk)
+        else:
+            show_answer(talk.ask(args.question))
+        return 0
     except AgentError as error:
         print(error, file=sys.stderr)
-    except anthropic.AuthenticationError:
+    except (anthropic.AuthenticationError, anthropic.CredentialsError):
         print("Claude did not accept the key or sign-in. See 'From the command line' in the README.", file=sys.stderr)
     except anthropic.RateLimitError:
         print("Too many requests right now. Try again in a minute.", file=sys.stderr)
@@ -122,12 +129,29 @@ def use_claude(args: argparse.Namespace, tools: Tools) -> int:
         if "authentication" not in str(error):
             raise
         print("No key or sign-in for Claude on this PC. See 'From the command line' in the README.", file=sys.stderr)
-    else:
-        for step in answer.steps:
-            print(f"> {step}")
-        print(f"\n{answer}\n\nTokens: {answer.input_tokens} in, {answer.output_tokens} out")
-        return 0
     return 1
+
+
+def show_answer(answer) -> None:
+    print(f"\n{answer}\n\nTokens: {answer.input_tokens} in, {answer.output_tokens} out")
+
+
+def chat(talk) -> None:
+    from fpl.agent import AgentError
+
+    print("Ask about your team, players or the rules. Press Enter on an empty line to stop.")
+    while question := read_question():
+        try:
+            show_answer(talk.ask(question))
+        except AgentError as error:  # the conversation can go on
+            print(error, file=sys.stderr)
+
+
+def read_question() -> str:
+    try:
+        return input("\n? ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return ""
 
 
 if __name__ == "__main__":
