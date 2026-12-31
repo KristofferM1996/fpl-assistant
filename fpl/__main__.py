@@ -111,7 +111,7 @@ def use_claude(args: argparse.Namespace, tools: Tools) -> int:
     except AgentError as error:
         print(error, file=sys.stderr)
     except anthropic.AuthenticationError:
-        print("Claude did not accept the key or sign-in. See 'Ask Claude' in the README.", file=sys.stderr)
+        print("Claude did not accept the key or sign-in. See 'From the command line' in the README.", file=sys.stderr)
     except anthropic.RateLimitError:
         print("Too many requests right now. Try again in a minute.", file=sys.stderr)
     except anthropic.APIStatusError as error:
@@ -121,7 +121,7 @@ def use_claude(args: argparse.Namespace, tools: Tools) -> int:
     except TypeError as error:  # what the SDK raises when this PC has no key or sign-in
         if "authentication" not in str(error):
             raise
-        print("No key or sign-in for Claude on this PC. See 'Ask Claude' in the README.", file=sys.stderr)
+        print("No key or sign-in for Claude on this PC. See 'From the command line' in the README.", file=sys.stderr)
     else:
         for step in answer.steps:
             print(f"> {step}")

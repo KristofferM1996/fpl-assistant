@@ -55,7 +55,7 @@ The same match can be good for one player and bad for another. Newcastle at home
 
 The folder has an `.mcp.json` file. Start `claude` in the folder, approve the server `fpl`, and ask about your team.
 
-### Ask Claude
+### From the command line
 
 This uses the Claude API, which costs money per question.
 
@@ -65,6 +65,26 @@ python -m fpl ask "Who should I sell this week?"
 ```
 
 The program prints every check Claude made, the answer, the rules it used and the number of tokens. Set `FPL_MODEL` to use another model than `claude-opus-5-6`.
+
+## A real answer
+
+> **Is Haaland or Thiago the better forward for the next three gameweeks?**
+
+Claude Opus 5.6 looked up both players and answered (shortened):
+
+> **Haaland is the better pick over the next three gameweeks, but not by much.**
+>
+> | | Haaland (15.9m) | Thiago (8.0m) |
+> |---|---|---|
+> | Points, last 5 | 39 | 33 |
+> | xG, last 5 | 4.58 | 3.62 |
+> | GW19 | TOT (H), difficulty 4 | CRY (H), difficulty 1 |
+> | GW20 | LEE (A), difficulty 5 | ARS (A), difficulty 5 |
+> | GW21 | NFO (H), difficulty 3 | BHA (H), difficulty 4 |
+>
+> **What is uncertain:** three matches is a small sample, and one goal could reverse this.
+
+I asked Claude ten questions through the MCP server, about transfers, captains and rules, and checked the answers against the database and the rules. It stopped a transfer that would have given four players from one club, saw that a player was injured, and said that it did not know which TV channel shows a match.
 
 ## What the assistant can do
 
@@ -100,7 +120,7 @@ It cannot make a transfer or change your team.
 | **Vectors** | **57%** | **87%** |
 | Both combined | 57% | 73% |
 
-Combining the two is often recommended, but here it was worse, so the program uses vectors only. It still misses slang such as "defcon". The agent can search again with other words.
+Combining the two is often recommended, but here it was worse, so the program uses vectors only. It still misses some slang, such as "defcon". Claude rewrites the question before it searches, and found the right rule for all four questions that the search alone missed.
 
 The rules are short enough that all of them would fit in the prompt. I search them anyway to get a source for each answer, and because I wanted to learn and measure it.
 
@@ -117,7 +137,6 @@ The tests use a made-up FPL with six clubs, so they need no internet connection 
 
 ## Limits
 
-- **Not yet run with a real Claude model through the API.** The data, the tools and the requests are tested, but I have no numbers for the quality of the advice.
 - It does not predict points. It shows what has happened and what the fixtures look like.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.
 - When a player changes club, his old matches no longer count for the old club, so its numbers become a little too low.
