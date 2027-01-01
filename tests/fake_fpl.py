@@ -20,8 +20,10 @@ class FakeFpl(httpx2.MockTransport):
     def __init__(self) -> None:
         super().__init__(self.answer)
         self.asked: list[str] = []
+        self.year = 2026
         self.broken: set[str] = set()
         self.current = 10
+        self.started = 1  # the first gameweek of the team
         self.chips: list[dict] = []
         self.transfers: list[dict] = []
         self.changes: dict[int, dict] = {}  # player id -> fields that differ from the usual
@@ -57,6 +59,7 @@ class FakeFpl(httpx2.MockTransport):
         return [
             {
                 "id": player_id(club, place),
+                "code": 1000 + player_id(club, place),
                 "web_name": f"{CLUBS[club - 1]}{LETTERS[place]}",
                 "first_name": "Test",
                 "second_name": f"{CLUBS[club - 1]}{LETTERS[place]}",
@@ -77,18 +80,23 @@ class FakeFpl(httpx2.MockTransport):
             for place, position in enumerate(SHAPE)
         ]
 
+    def games(self, p: dict, week: int) -> tuple[int, list[dict]]:
+        club = self.changes.get(p["id"], {}).get("played_for", p["team"])
+        return club, [f for f in self.fixtures if f["event"] == week and club in (f["team_h"], f["team_a"])]
+
     def live(self, week: int) -> list[dict]:
         result = []
         for p in self.players():
-            club = self.changes.get(p["id"], {}).get("played_for", p["team"])
-            games = [f for f in self.fixtures if f["event"] == week and club in (f["team_h"], f["team_a"])]
+            club, games = self.games(p, week)
+            played = [f for f in games if f["finished"] or week < self.current]
             xg = 0.0
-            for f in games:
+            for f in played:
                 other = f["team_a"] if f["team_h"] == club else f["team_h"]
                 xg += (CREATES[club - 1] + GIVES_AWAY[other - 1]) / 15
             xg += self.changes.get(p["id"], {}).get("extra_xg", 0)
             stats = {
-                "minutes": 90 * len(games),
+                "minutes": 90 * len(played),
+                "starts": len(played),
                 "total_points": 2,
                 "goals_scored": 0,
                 "assists": 0,
@@ -100,8 +108,34 @@ class FakeFpl(httpx2.MockTransport):
             result.append({"id": p["id"], "stats": stats, "explain": [{"fixture": f["id"]} for f in games]})
         return result
 
+    def player_history(self, player: int) -> list[dict]:
+        p = next(p for p in self.players() if p["id"] == player)
+        return [
+            {
+                "element": player,
+                "round": week,
+                "fixture": f["id"],
+                "was_home": f["team_h"] == club,
+                "value": 50,
+                "transfers_in": 10,
+                "transfers_out": player,
+                "minutes": 90,
+                "starts": 1,
+                "total_points": 2 + player % 3,
+                "goals_scored": 0,
+                "assists": 0,
+                "expected_goals": "0.10",
+                "expected_assists": "0.10",
+                "clean_sheets": 0,
+                "goals_conceded": 1,
+            }
+            for week in range(1, self.current + 1)
+            for club, games in [self.games(p, week)]
+            for f in games
+        ]
+
     def history(self) -> dict:
-        weeks = [{"event": w, "event_transfers": 0, "event_transfers_cost": 0} for w in range(1, self.current + 1)]
+        weeks = [{"event": w, "event_transfers": 0} for w in range(self.started, self.current + 1)]
         return {"current": weeks, "chips": self.chips}
 
     def answer(self, request: httpx2.Request) -> httpx2.Response:
@@ -114,7 +148,7 @@ class FakeFpl(httpx2.MockTransport):
                 events = [
                     {
                         "id": w,
-                        "deadline_time": f"2026-09-{w:02}T12:30:00Z",
+                        "deadline_time": f"{self.year}-09-{w:02}T12:30:00Z",
                         "is_current": w == self.current,
                         "is_next": w == self.current + 1,
                         "finished": w <= self.current,
@@ -129,11 +163,7 @@ class FakeFpl(httpx2.MockTransport):
             case ["event", week, "live"]:
                 return httpx2.Response(200, json={"elements": self.live(int(week))})
             case ["element-summary", player]:
-                history = [
-                    {"element": int(player), "round": week, "fixture": week * 10, "total_points": 2}
-                    for week in range(1, self.current + 1)
-                ]
-                return httpx2.Response(200, json={"history": history})
+                return httpx2.Response(200, json={"history": self.player_history(int(player))})
             case ["entry", _, "history"]:
                 return httpx2.Response(200, json=self.history())
             case ["entry", _, "transfers"]:

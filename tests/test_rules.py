@@ -2,7 +2,7 @@ import pytest
 
 from fpl.documents import load, parse
 from fpl.evaluate import check_answers, load_questions, places, share
-from fpl.search import KeywordIndex, LocalEmbedder, SearchIndex, combine
+from fpl.search import KeywordIndex, LocalEmbedder, SearchIndex, combine, words
 from fpl.tools import Tools
 
 
@@ -71,3 +71,8 @@ def test_the_model_is_only_loaded_for_rule_searches(make, monkeypatch):
     assert tools.suggest_transfers()["suggestions"] is not None
     with pytest.raises(AssertionError, match="was loaded"):
         tools.search_rules("wildcard")
+
+
+def test_one_goal_and_two_goals_are_the_same_word():
+    assert words("Goals for the clubs") == words("goal club") == ["goal", "club"]
+    assert words("press pass") == ["press", "pass"]

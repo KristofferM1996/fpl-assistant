@@ -1,15 +1,15 @@
 import argparse
 import os
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 
 import fpl
 from fpl.api import FplApi, FplError
 from fpl.database import DATABASE, query, sql, update
-from fpl.tools import ToolProblem, Tools
+from fpl.tools import OLD, SAVED, ToolProblem, Tools
 
-OLD = timedelta(hours=6)
+MANAGER = Path(__file__).parent.parent / "record" / "manager.json"  # shown on the page
 
 
 def arguments() -> argparse.Namespace:
@@ -20,6 +20,7 @@ def arguments() -> argparse.Namespace:
     commands.add_parser("team", help="show your team and the next fixtures")
     transfers = commands.add_parser("transfers", help="find the best transfers for your team")
     transfers.add_argument("--gameweeks", type=int, default=3, help="how far to look ahead (default 3)")
+    transfers.add_argument("--together", type=int, metavar="N", help="find up to N transfers to make together")
     commands.add_parser("fixtures", help="show how hard the next matches are for a club").add_argument("club")
     commands.add_parser("rules", help="search the rules, without a language model").add_argument("question")
     commands.add_parser("ask", help="let Claude answer").add_argument("question")
@@ -30,6 +31,7 @@ def arguments() -> argparse.Namespace:
     record = commands.add_parser("record", help="save the forecast before a deadline, and score it afterwards")
     record.add_argument("file", type=Path)
     commands.add_parser("backtest", help="test the forecast on gameweeks that have been played")
+    commands.add_parser("simulate", help="play the season again with different ways of choosing transfers (2 minutes)")
     commands.add_parser("evaluate", help="measure how often the right rule is found")
     answers = commands.add_parser("evaluate-answers", help="let Claude answer rule questions (costs money)")
     answers.add_argument("--limit", type=int, default=5, help="questions of each kind (default 5)")
@@ -43,7 +45,8 @@ def main() -> int:
         stream.reconfigure(encoding="utf-8")
     try:
         if args.command == "update":
-            print(update(DATABASE, FplApi(), args.team))
+            with FplApi() as api:
+                print(update(DATABASE, api, args.team))
             return 0
         return run(args)
     except (FplError, ToolProblem) as error:
@@ -55,12 +58,25 @@ def run(args: argparse.Namespace) -> int:
     from fpl.documents import load
 
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    if args.command in ("team", "transfers", "page", "ask", "chat", "serve"):
-        warn_if_old()
+    if args.command in ("team", "transfers", "fixtures", "page", "ask", "chat", "serve"):
+        try:
+            warn_if_old()
+        except FplError as error:
+            if args.command != "serve":
+                raise
+            print(error, file=sys.stderr)  # the server starts anyway, so that Claude can tell what is missing
     if args.command == "backtest":
         from fpl.backtest import report
 
         print(report(query(DATABASE, sql("history"))))
+        return 0
+    if args.command == "simulate":
+        from fpl.manager import read_season, report
+
+        print("Reading every match from FPL. This takes a minute.", file=sys.stderr)
+        with FplApi() as api:
+            season = read_season(api)
+        print(report(season, SAVED, MANAGER, workers=min(8, os.cpu_count() or 1)))
         return 0
     tools = Tools(DATABASE, load())
     if args.command == "team":
@@ -74,7 +90,10 @@ def run(args: argparse.Namespace) -> int:
 
         print(update_record(tools, args.file))
     elif args.command == "transfers":
-        print(show_transfers(tools.suggest_transfers(args.gameweeks)))
+        if args.together:
+            print(show_plans(tools.plan_transfers(args.gameweeks, args.together)))
+        else:
+            print(show_transfers(tools.suggest_transfers(args.gameweeks)))
     elif args.command == "fixtures":
         print(show_fixtures(tools.get_fixtures(args.club)))
     elif args.command == "rules":
@@ -100,8 +119,9 @@ def warn_if_old() -> None:
 
 
 def show_team(team: dict) -> str:
+    week = team["next_gameweek"]
     lines = [
-        f"Gameweek {team['next_gameweek']}, deadline {team['next_deadline']}",
+        f"Gameweek {week}, deadline {team['next_deadline']}" if week else "The season is over",
         f"Bank {team['bank']:.1f}, free transfers {team['free_transfers_next_gameweek']}",
         "",
     ]
@@ -128,7 +148,18 @@ def show_transfers(result: dict) -> str:
         lines.append(f"{s['out']:<18}{player:<24}{s['gain']:>+5.1f}{s['bank_after']:>12.1f}")
     if result["points_deducted"]:
         lines += ["", "You have no free transfers, so each of these also costs 4 points."]
-    return "\n".join([*lines, "", "This is a forecast. With a small gain it is just as good to save the transfer."])
+    return "\n".join([*lines, "", result["advice"], "This is a forecast, and single matches are mostly luck."])
+
+
+def show_plans(result: dict) -> str:
+    if not result["plans"]:
+        return "No transfer is expected to make the team better."
+    lines = [f"Next {result['gameweeks']} gameweeks, {result['free_transfers']} free transfers"]
+    for plan in result["plans"]:
+        cost = f" - {plan['points_deducted']} = {plan['net_gain']:+.1f}" if plan["points_deducted"] else ""
+        lines += ["", f"{plan['transfers']}: {plan['gain']:+.1f}{cost} points, bank after {plan['bank_after']:.1f}"]
+        lines += [f"   out  {', '.join(plan['out'])}", f"   in   {', '.join(plan['in'])}"]
+    return "\n".join([*lines, "", result["advice"], "This is a forecast, and single matches are mostly luck."])
 
 
 def show_fixtures(result: dict) -> str:
@@ -160,12 +191,8 @@ def use_claude(args: argparse.Namespace, tools: Tools) -> int:
         print(error, file=sys.stderr)
     except (anthropic.AuthenticationError, anthropic.CredentialsError):
         print("Claude did not accept the key or sign-in. See Commands in docs/details.md.", file=sys.stderr)
-    except anthropic.RateLimitError:
-        print("Too many requests right now. Try again in a minute.", file=sys.stderr)
-    except anthropic.APIStatusError as error:
-        print(f"Claude answered with an error: {error.message}", file=sys.stderr)
-    except anthropic.APIConnectionError:
-        print("Could not reach Claude. Check the internet connection.", file=sys.stderr)
+    except anthropic.APIError as error:
+        print(explain(error), file=sys.stderr)
     except TypeError as error:  # what the SDK raises when this PC has no key or sign-in
         if "authentication" not in str(error):
             raise
@@ -173,11 +200,23 @@ def use_claude(args: argparse.Namespace, tools: Tools) -> int:
     return 1
 
 
+def explain(error) -> str:
+    import anthropic
+
+    if isinstance(error, anthropic.RateLimitError):
+        return "Too many requests right now. Try again in a minute."
+    if isinstance(error, anthropic.APIConnectionError):
+        return "Could not reach Claude. Check the internet connection."
+    return f"Claude answered with an error: {error.message}"
+
+
 def show_answer(answer) -> None:
     print(f"\n{answer}\n\nTokens: {answer.input_tokens} in, {answer.output_tokens} out")
 
 
 def chat(talk) -> None:
+    import anthropic
+
     from fpl.agent import AgentError
 
     print("Ask about your team, players or the rules. Press Enter on an empty line to stop.")
@@ -186,6 +225,10 @@ def chat(talk) -> None:
             show_answer(talk.ask(question))
         except AgentError as error:  # the conversation can go on
             print(error, file=sys.stderr)
+        except anthropic.AuthenticationError:
+            raise  # asking again does not help
+        except anthropic.APIError as error:
+            print(explain(error), file=sys.stderr)
 
 
 def read_question() -> str:

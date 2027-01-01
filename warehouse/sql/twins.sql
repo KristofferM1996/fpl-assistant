@@ -4,7 +4,9 @@ select
   crowd.gameweek,
   crowd.player,
   any_value(crowd.points_after)::float as crowd_after,
-  avg(twin.points_after)::float        as twins_after
+  avg(twin.points_after)::float        as twins_after,
+  any_value(crowd.minutes_after)::float as crowd_minutes,
+  avg(twin.minutes_after)::float       as twins_minutes
 from season.transfers as crowd
 join season.players as crowd_player using (season, player)
 join season.transfers as twin

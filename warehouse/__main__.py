@@ -48,25 +48,33 @@ def count_matches(db) -> int:
 
 def report(db, path: Path) -> str:
     crowd, twins, bandwagons = (list(run_file(db, name)[0]) for name in ("crowd", "twins", "bandwagons"))
+    if not crowd or not twins:
+        raise LoadProblem("There are too few gameweeks to compare yet. It takes six. Run: python -m warehouse load")
     result = make_report(crowd, twins, bandwagons, count_matches(db))
     path.write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
     return show(result)
 
 
-def main() -> int:
+def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m warehouse", description="FPL's whole season in Snowflake")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("load", help="read FPL and load it into Snowflake")
-    commands.add_parser("report", help="find out if it pays to follow the crowd, and save the answer for the page")
-    parser.add_argument("--connection", default="fpl", help="name in Snowflake's connections.toml (fpl)")
-    args = parser.parse_args()
+    for name, explained in (
+        ("load", "read FPL and load it into Snowflake"),
+        ("report", "find out if it pays to follow the crowd, and save the answer for the page"),
+    ):
+        command = commands.add_parser(name, help=explained)
+        command.add_argument("--connection", default="fpl", help="name in Snowflake's connections.toml (fpl)")
+    args = parser.parse_args(arguments)
     sys.stdout.reconfigure(encoding="utf-8")
 
     import snowflake.connector
 
     try:
         # Read FPL first, so that Snowflake does not wait and cost credits.
-        files = write_files(FplApi(), ROOT / "data" / "warehouse") if args.command == "load" else {}
+        files = {}
+        if args.command == "load":
+            with FplApi() as api:
+                files = write_files(api, ROOT / "data" / "warehouse")
         with snowflake.connector.connect(connection_name=args.connection, login_timeout=30) as db:
             print(load(db, files) if args.command == "load" else report(db, REPORT))
         return 0

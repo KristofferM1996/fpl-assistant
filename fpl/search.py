@@ -7,8 +7,9 @@ the two are here as well, so that they can be compared. See evaluate.py for the 
 import math
 import re
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Protocol
 
 import numpy as np
 
@@ -20,9 +21,19 @@ METHODS = ("keywords", "vectors", "hybrid")
 BEST_METHOD = "vectors"  # measured, see docs/details.md
 
 STOP_WORDS = frozenset(
-    "a an and are as at be before by can do does for from get have how i if in is it my not of on or "
-    "the there this to we what when where who will with you your".split()
+    "a about all also am an and any are as at be been before but by can did do does for from get give given gives go "
+    "had has have he her him his how i if in is it its just me much my no not of on one or our out she so some than "
+    "that the their them then there these they this those to up us was we were what when where which who why will "
+    "with would you your".split()
 )
+
+
+class Embedder(Protocol):
+    """Turns text into vectors."""
+
+    def documents(self, texts: list[str]) -> np.ndarray: ...
+
+    def question(self, text: str) -> np.ndarray: ...
 
 
 class LocalEmbedder:
@@ -41,7 +52,12 @@ class LocalEmbedder:
 
 
 def words(text: str) -> list[str]:
-    return [w for w in re.findall(r"\w+", text.lower()) if w not in STOP_WORDS]
+    return [_stem(w) for w in re.findall(r"\w+", text.lower()) if w not in STOP_WORDS]
+
+
+def _stem(word: str) -> str:
+    """Goals and goal are the same word here. Only the plural is taken away, since more would need a real stemmer."""
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
 
 
 class KeywordIndex:
@@ -73,7 +89,7 @@ def combine(*rankings: list[int], k: int = 60) -> list[int]:
 
 
 class SearchIndex:
-    def __init__(self, sections: list[Section], embedder: Callable | None = None) -> None:
+    def __init__(self, sections: list[Section], embedder: Embedder | None = None) -> None:
         self.sections = sections
         self.embedder = embedder or LocalEmbedder()
         texts = [f"{s.title}\n{s.text}" for s in sections]

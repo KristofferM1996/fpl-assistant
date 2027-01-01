@@ -4,18 +4,26 @@ The agent and the MCP server use the same functions. The language model sees the
 parameters and descriptions, so the descriptions are written for the model.
 """
 
+import re
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
+from datetime import UTC, date, datetime, timedelta
 from functools import cached_property
+from math import erf
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, get_args
 
+from fpl.backtest import guesses, usual_range
 from fpl.database import query, sql
 from fpl.documents import Section
-from fpl.forecast import Forecast, regular
-from fpl.search import SearchIndex
-from fpl.team import best_eleven, check_transfers, selling_price
+from fpl.fitness import availability
+from fpl.forecast import RECENT, Forecast, regular
+from fpl.search import Embedder, SearchIndex
+from fpl.team import HIT, check_transfers, rank_transfers, selling_price, squad_points
+
+OLD = timedelta(hours=6)
+TYPICAL_MISS = 3.1  # points per player and match, see How good is the forecast? in docs/details.md
 
 STATUS = {
     "a": "available",
@@ -35,6 +43,12 @@ SORT = {
     "expected_points": None,
 }
 Position = Literal["GKP", "DEF", "MID", "FWD"]
+# Letters that are not a plain letter with an accent
+LETTERS = str.maketrans({"ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "ß": "ss", "đ": "d", "ð": "d", "þ": "th", "ı": "i"})
+
+
+# What a free transfer is worth when it is saved, in points. See Does the assistant give more points? in docs/details.md
+SAVED = 2.0
 
 
 class ToolProblem(ValueError):
@@ -42,19 +56,34 @@ class ToolProblem(ValueError):
 
 
 def plain(text: str) -> str:
-    """Lower case without accents, so that Odegaard finds Ødegaard."""
-    text = text.casefold().replace("ø", "o").replace("æ", "ae").replace("ł", "l").replace("ß", "ss")
+    """Lower case without accents and punctuation, so that Odegaard finds Ødegaard and Gibbs White Gibbs-White."""
+    text = text.casefold().translate(LETTERS)
     text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
-    return " ".join(text.split())
+    return " ".join(re.sub(r"['’`]", "", text).replace("-", " ").replace(".", " ").split())
+
+
+def _advice(net: float, free: int, count: int = 1) -> str:
+    if net < SAVED * min(count, free) or net < 0.05:
+        return "Save the transfer." if free < 5 else "There is little to gain, but a sixth free transfer is lost."
+    return "Make the transfer." if count == 1 else f"Make {count} transfers."
 
 
 def _rounded(values: list[float]) -> list[float]:
     return [round(v, 1) for v in values]
 
 
+def chance_to_gain(gain: float, gameweeks: int) -> int:
+    """How likely, in percent, a transfer is to give more points than it costs, if the misses are as big as they
+    usually are. Two players can miss in every gameweek: the one who leaves and the one who comes."""
+    spread = TYPICAL_MISS * (2 * max(gameweeks, 1)) ** 0.5
+    return round(50 * (1 + erf(gain / spread / 2**0.5)))
+
+
 class Tools:
-    def __init__(self, database: Path, rules: list[Section], embedder: Callable | None = None) -> None:
+    def __init__(self, database: Path, rules: list[Section], embedder: Embedder | None = None) -> None:
         self.database = database
+        self._kept: dict = {}
+        self._kept_from = ""
         self.sections = rules
         self.embedder = embedder
 
@@ -70,6 +99,7 @@ class Tools:
             self.find_players,
             self.get_fixtures,
             self.suggest_transfers,
+            self.plan_transfers,
             self.check_transfer,
             self.search_rules,
         ]
@@ -104,7 +134,8 @@ class Tools:
 
     def get_players(self, names: list[str]) -> dict:
         """Get price, points, form, expected goals and assists, injuries, and fixtures with expected points
-        for the next five gameweeks, for up to six players. Use it to compare players."""
+        for the next five gameweeks, for up to six players. Use it to compare players.
+        usual_points_next_gameweek is where 8 of 10 players with such a forecast ended up."""
         if not 1 <= len(names) <= 6:
             raise ToolProblem("Give one to six names.")
         return self._stamp({"players": self._with_forecast(self._find(names), 5)})
@@ -117,17 +148,19 @@ class Tools:
         club: str | None = None,
     ) -> dict:
         """Find the ten best players in a position up to a price in millions, for example to replace someone.
-        Only players who are available and have played in the last five gameweeks are included.
+        Only players who are available and have played in the last five matches are included.
         expected_points is a forecast for the next three gameweeks together."""
         if sort_by not in SORT:
             raise ToolProblem(f"Sort by one of: {', '.join(SORT)}")
+        if position not in get_args(Position):
+            raise ToolProblem(f"The position must be one of: {', '.join(get_args(Position))}")
         club_id = self._club(club)["id"] if club else None
         rows = query(
             self.database,
             f"""SELECT * FROM ({sql("players")})
                 WHERE position = ? AND price <= ? AND status = 'a' AND last5_minutes > 0 AND (? IS NULL OR club_id = ?)
                 ORDER BY {SORT[sort_by] or "points"} DESC, points DESC, id""",
-            (position, round(max_price * 10), club_id, club_id),
+            (position, int(max_price * 10 + 1e-6), club_id, club_id),
         )
         fixtures = self._fixtures(3)
         expected = self._expected(rows, 3)
@@ -159,19 +192,23 @@ class Tools:
 
     def suggest_transfers(self, gameweeks: int = 3, count: int = 5) -> dict:
         """Find the best single transfers for the user's team. Every allowed transfer is tried. gain is how many more
-        points the best line-up is expected to give over the gameweeks, before any points deducted. It is a forecast
-        from chances, playing time and opponents, and it misses by more than two points per player and match. So a small
-        gain means that it is just as good to save the transfer. It does not know about news from today."""
+        points the best line-up is expected to give over the gameweeks, and net_gain is what is left after any points
+        deducted. chance_to_gain_percent is how likely the transfer is to give more than it costs: the forecast misses
+        by about 3 points per player and match, so even a good transfer often fails. advice says if it is better to
+        save the transfer. It does not know about news from today."""
         if not 1 <= gameweeks <= 8 or not 1 <= count <= 10:
             raise ToolProblem("Ask for 1 to 8 gameweeks and 1 to 10 suggestions.")
         ranked = self._ranked_transfers(gameweeks)
         expected, free, bank = ranked["expected"], ranked["free"], ranked["bank"]
+        weeks, cost = ranked["weeks"], 0 if free else HIT
+        best = ranked["found"][0][0] - cost if ranked["found"] else 0
         return self._stamp(
             {
-                "gameweeks": gameweeks,
+                "gameweeks": weeks,
                 "expected_points_without_transfer": round(ranked["now"], 1),
                 "free_transfers": free,
-                "points_deducted": 0 if free else 4,
+                "points_deducted": cost,
+                "advice": _advice(best, free),
                 "suggestions": [
                     {
                         "out": out["name"],
@@ -180,11 +217,44 @@ class Tools:
                         "in_full_name": new["full_name"],
                         "club": new["club"],
                         "gain": round(gain, 1),
+                        "net_gain": round(gain - cost, 1),
+                        "chance_to_gain_percent": chance_to_gain(gain - cost, weeks),
                         "bank_after": (bank + out["selling_price"] - new["price"]) / 10,
                         "expected_points_out": _rounded(expected[out["id"]]),
                         "expected_points_in": _rounded(expected[new["id"]]),
                     }
                     for gain, out, new in ranked["found"][:count]
+                ],
+            }
+        )
+
+    def plan_transfers(self, gameweeks: int = 3, max_transfers: int = 2) -> dict:
+        """Find the best transfers to make together in the next gameweek, for example when one of them frees the money
+        for the other. There is one plan for each number of transfers, and each is the best that is allowed. net_gain is
+        the extra points expected over the gameweeks after the points deducted. Use it when the user has more than one
+        free transfer, wonders if points are worth spending, or wants someone who is too expensive for one transfer."""
+        if not 1 <= gameweeks <= 8 or not 1 <= max_transfers <= 5:
+            raise ToolProblem("Ask for 1 to 8 gameweeks and 1 to 5 transfers.")
+        plans = self.transfer_plans(gameweeks, max_transfers)
+        facts = self._facts()
+        free = int(facts["free_transfers"])
+        best = max(plans, key=lambda p: p["net_gain"] - SAVED * min(len(p["in"]), free), default=None)
+        return self._stamp(
+            {
+                "gameweeks": len(self._weeks(gameweeks)),
+                "free_transfers": free,
+                "advice": _advice(best["net_gain"] if best else 0, free, len(best["in"]) if best else 1),
+                "plans": [
+                    {
+                        "transfers": len(p["in"]),
+                        "out": [o["full_name"] for o in p["out"]],
+                        "in": [f"{n['full_name']} ({n['club']}, {n['price'] / 10:.1f}m)" for n in p["in"]],
+                        "gain": round(p["gain"], 1),
+                        "points_deducted": p["cost"],
+                        "net_gain": round(p["net_gain"], 1),
+                        "bank_after": p["bank"] / 10,
+                    }
+                    for p in plans
                 ],
             }
         )
@@ -206,24 +276,61 @@ class Tools:
 
     # Not for the language model, but for the page in page.py
 
+    def show_players(self, players: list[dict], gameweeks: int) -> list[dict]:
+        return self._with_forecast(players, gameweeks)
+
     def fixture_grid(self, gameweeks: int) -> list[dict]:
         """Every club's next matches."""
         fixtures = self._fixtures(gameweeks)
         clubs = query(self.database, "SELECT * FROM clubs ORDER BY name")
         return [{"name": c["name"], "code": c["code"], "gameweeks": fixtures[c["id"]]} for c in clubs]
 
+    def transfer_plans(self, gameweeks: int, most: int, fewest: int = 1) -> list[dict]:
+        """The best plan for each number of transfers, as long as one more makes the team better."""
+        from fpl.plan import best_squad  # a slow import, so only when it is needed
+
+        squad, facts = self._squad(), self._facts()
+        bank, free = int(facts["bank"]), int(facts["free_transfers"])
+        players = query(self.database, sql("players"))
+        expected = self._expected(players, gameweeks)
+        if not self._weeks(gameweeks):
+            return []
+        market = [p for p in players if p["status"] == "a"]
+        now, plans = squad_points(squad, expected), []
+        for count in range(fewest, most + 1):
+            out, new = best_squad(squad, market, expected, bank, count) or ((), ())
+            if len(new) < count:
+                break  # there is nothing more to gain
+            check = check_transfers(squad, list(out), list(new), bank, free)
+            if not check["allowed"]:
+                raise RuntimeError(f"The plan breaks a rule: {check['problems']}")
+            gone = {p["id"] for p in out}
+            gain = squad_points([p for p in squad if p["id"] not in gone] + list(new), expected) - now
+            cost = check["points_deducted"]
+            plans.append(
+                {
+                    "out": list(out),
+                    "in": list(new),
+                    "gain": gain,
+                    "cost": cost,
+                    "net_gain": gain - cost,
+                    "bank": round(check["bank_after"] * 10),
+                }
+            )
+        return plans
+
     def transfer_options(self, gameweeks: int, per_player: int) -> list[dict]:
         """The best replacements for every player in the squad, best first, when they make the team better."""
         ranked = self._ranked_transfers(gameweeks)
         options, count = [], Counter()
         for gain, out, new in ranked["found"]:
-            if gain >= 0.05 and count[out["id"]] < per_player:
+            if count[out["id"]] < per_player:
                 count[out["id"]] += 1
                 bank = (ranked["bank"] + out["selling_price"] - new["price"]) / 10
                 options.append({"out": out, "in": new, "gain": round(gain, 1), "bank": bank})
         incoming = list({o["in"]["id"]: o["in"] for o in options}.values())
         shown = {p["id"]: s for p, s in zip(incoming, self._with_forecast(incoming, gameweeks), strict=True)}
-        return [o | {"out": o["out"]["full_name"], "in": shown[o["in"]["id"]]} for o in options]
+        return [o | {"out": o["out"]["id"], "in": shown[o["in"]["id"]]} for o in options]
 
     def next_forecasts(self) -> dict:
         """What the forecast and the season average say about the next match of everyone who starts regularly.
@@ -244,34 +351,35 @@ class Tools:
             for p in players
         }
 
+    def tested(self) -> list[tuple[int, list[tuple]]]:
+        """What the forecast said about earlier gameweeks, and what the players got."""
+        return self._keep("tested", lambda: guesses(query(self.database, sql("history"))))
+
     # What the tools above are made of
 
     def _ranked_transfers(self, gameweeks: int) -> dict:
-        """Every allowed transfer to a better player, and what it does for the best line-up."""
+        """Every allowed transfer that makes the best line-up better."""
         squad, facts = self._squad(), self._facts()
         bank, free = int(facts["bank"]), int(facts["free_transfers"])
         players = query(self.database, sql("players"))
         expected = self._expected(players, gameweeks)
+        return {
+            "now": squad_points(squad, expected),
+            "found": rank_transfers(squad, [p for p in players if p["status"] == "a"], expected, bank),
+            "expected": expected,
+            "free": free,
+            "bank": bank,
+            "weeks": len(self._weeks(gameweeks)),
+        }
 
-        def total(team: list[dict]) -> float:
-            weeks = range(len(expected[team[0]["id"]]))
-            return sum(best_eleven([(p["position"], expected[p["id"]][w]) for p in team]) for w in weeks)
-
-        now = total(squad)
-        found = []
-        for out in squad:
-            rest = [p for p in squad if p is not out]
-            for new in players:
-                if (
-                    new["position"] == out["position"]
-                    and new["status"] == "a"
-                    and new["price"] <= out["selling_price"] + bank
-                    and sum(expected[new["id"]]) > sum(expected[out["id"]])
-                    and check_transfers(squad, [out], [new], bank, free)["allowed"]
-                ):
-                    found.append((total([*rest, new]) - now, out, new))
-        found.sort(key=lambda f: -f[0])
-        return {"now": now, "found": found, "expected": expected, "free": free, "bank": bank}
+    def _keep(self, name: Any, make: Callable) -> Any:
+        """Remembers what takes time to work out, until the database gets new data."""
+        updated = self._facts()["updated"]
+        if updated != self._kept_from:
+            self._kept, self._kept_from = {}, updated
+        if name not in self._kept:
+            self._kept[name] = make()
+        return self._kept[name]
 
     def _with_forecast(self, players: list[dict], gameweeks: int) -> list[dict]:
         fixtures, expected = self._fixtures(gameweeks), self._expected(players, gameweeks)
@@ -281,36 +389,65 @@ class Tools:
                 "expected_points": _rounded(expected[p["id"]]),
                 "next_fixtures": self._for_position(fixtures[p["club_id"]], p["position"]),
             }
+            | self._certainty(p, expected[p["id"]][:1], fixtures[p["club_id"]][:1])
             for p in players
         ]
 
+    def _certainty(self, p: dict, expected: list[float], weeks: list[dict]) -> dict:
+        """How much a single number hides. 0 can also mean that nobody knows, and not that he is bad."""
+        if any(m["minutes"] for m in self._forecast().players.get(p["id"], [])[-RECENT:]):
+            tested = expected and len(weeks[0]["matches"]) == 1 and p["status"] == "a"
+            usual = usual_range(self.tested(), expected[0]) if tested else None
+            return {"usual_points_next_gameweek": f"{usual[0]} to {usual[1]}"} if usual else {}
+        return {"forecast_note": "He has not played in his last matches here, so there is no real forecast for him."}
+
     def _expected(self, players: list[dict], gameweeks: int) -> dict[int, list[float]]:
-        """Expected points for each of the next gameweeks. An injured player gets less, and 0 if he cannot play."""
-        forecast = Forecast(query(self.database, sql("history")))
+        """Expected points for each of the next gameweeks. An injured player gets less, and 0 when he cannot play."""
+        forecast = self._forecast()
         clubs = {c["code"]: c["id"] for c in query(self.database, "SELECT id, code FROM clubs")}
-        fixtures = self._fixtures(gameweeks)
-        result = {}
-        for p in players:
-            fit = (100 if p["status"] == "a" else 0) if p["chance_next"] is None else p["chance_next"]
-            result[p["id"]] = [
-                sum(
-                    fit / 100 * (forecast.points(p["id"], clubs[m["opponent"]], m["venue"] == "home") or 0)
-                    for m in week["matches"]
-                )
-                for week in fixtures[p["club_id"]]
+        fixtures, weeks = self._fixtures(gameweeks), self._weeks(gameweeks)
+        start = date.fromisoformat(weeks[0]["deadline"][:10]) if weeks else None
+
+        def points(p: dict, ahead: int, match: dict) -> float:
+            day = date.fromisoformat(match["kickoff"][:10]) if match["kickoff"] else start + timedelta(weeks=ahead)
+            usual = forecast.points(p["id"], clubs[match["opponent"]], match["venue"] == "home", p["club_id"])
+            return availability(p, ahead, day, start) * (usual or 0)
+
+        return {
+            p["id"]: [
+                sum(points(p, ahead, m) for m in week["matches"]) for ahead, week in enumerate(fixtures[p["club_id"]])
             ]
-        return result
+            for p in players
+        }
+
+    def _forecast(self) -> Forecast:
+        return self._keep("forecast", lambda: Forecast(query(self.database, sql("history"))))
+
+    def _weeks(self, count: int) -> list[dict]:
+        """The next gameweeks. There are fewer of them at the end of the season."""
+        return query(
+            self.database,
+            "SELECT number, deadline FROM gameweeks WHERE number >= (SELECT number FROM gameweeks WHERE is_next) "
+            "ORDER BY number LIMIT ?",
+            (count,),
+        )
 
     def _facts(self) -> dict:
         return {f["name"]: f["value"] for f in query(self.database, "SELECT * FROM facts")}
 
     def _stamp(self, result: dict) -> dict:
         [week] = query(self.database, "SELECT number, deadline FROM gameweeks WHERE is_next") or [None]
-        return {
-            "data_from": self._facts()["updated"],
-            "next_gameweek": week and week["number"],
-            "next_deadline": week and week["deadline"],
-        } | result
+        updated = self._facts()["updated"]
+        old = datetime.now(UTC) - datetime.fromisoformat(updated) > OLD
+        return (
+            ({"warning": "The data is old. Ask the user to run: python -m fpl update"} if old else {})
+            | {
+                "data_from": updated,
+                "next_gameweek": week and week["number"],
+                "next_deadline": week and week["deadline"],
+            }
+            | result
+        )
 
     def _squad(self) -> list[dict]:
         rows = query(
@@ -328,8 +465,10 @@ class Tools:
         found = []
         for name in names:
             wanted = plain(name)
+            if not wanted:
+                raise ToolProblem("A name is empty. Write which player you mean.")
             columns = ("name", "full_name", "known_name")
-            matches = [p for p in players if wanted in {plain(p[c]) for c in columns}]
+            matches = [p for p in players if wanted in {str(p["id"]), *(plain(p[c]) for c in columns)}]
             if not matches:
                 words = set(wanted.split())
                 parts = [(p, set(plain(" ".join(p[c] for c in columns)).split())) for p in players]
@@ -337,8 +476,10 @@ class Tools:
             if not matches:
                 raise ToolProblem(f"No player is called '{name}'. Check the spelling.")
             if len(matches) > 1:
-                options = ", ".join(f"{p['full_name']} ({p['club']}, {p['position']})" for p in matches[:8])
-                raise ToolProblem(f"'{name}' can be several players. Use the full name: {options}")
+                options = ", ".join(
+                    f"{p['full_name']} ({p['club']}, {p['position']}, id {p['id']})" for p in matches[:8]
+                )
+                raise ToolProblem(f"'{name}' can be several players. Use the full name or the id: {options}")
             found.append(matches[0])
         return found
 
@@ -351,14 +492,12 @@ class Tools:
 
     def _fixtures(self, count: int) -> dict[int, list[dict]]:
         """The next gameweeks for every club. A gameweek without a match is included, with an empty list."""
+        return self._keep(("fixtures", count), lambda: self._read_fixtures(count))
+
+    def _read_fixtures(self, count: int) -> dict[int, list[dict]]:
         clubs = {c["id"]: c["code"] for c in query(self.database, "SELECT id, code FROM clubs")}
         difficulty = {(d["club"], d["venue"]): d for d in query(self.database, sql("difficulty"))}
-        weeks = query(
-            self.database,
-            "SELECT number FROM gameweeks WHERE number >= (SELECT number FROM gameweeks WHERE is_next) "
-            "ORDER BY number LIMIT ?",
-            (count,),
-        )
+        weeks = self._weeks(count)
         result = {c: [{"gameweek": w["number"], "matches": []} for w in weeks] for c in clubs}
         if not weeks:
             return result
@@ -371,7 +510,7 @@ class Tools:
                 (f["away"], f["home"], "away", "home"),
             ):
                 rating = difficulty.get((opponent, opponent_venue), {})
-                match = {"opponent": clubs[opponent], "venue": venue}
+                match = {"opponent": clubs[opponent], "venue": venue, "kickoff": f["kickoff"]}
                 match |= {side: rating.get(side) for side in ("attack", "defence")}
                 result[club][f["gameweek"] - first]["matches"].append(match)
         return result
@@ -390,8 +529,8 @@ class Tools:
 
     @staticmethod
     def _show(p: dict) -> dict:
-        keep = ("name", "full_name", "club", "position", "points", "form", "minutes", "goals", "assists", "xg", "xa")
-        keep += ("last5_minutes", "last5_points", "last5_xg", "last5_xa")
+        keep = ("id", "name", "full_name", "club", "position", "points", "form", "minutes", "goals", "assists")
+        keep += ("xg", "xa", "last5_starts", "last5_minutes", "last5_points", "last5_xg", "last5_xa")
         chance = p["chance_next"]
         return {k: p[k] for k in keep} | {
             "price": p["price"] / 10,
@@ -399,4 +538,5 @@ class Tools:
             "status": STATUS.get(p["status"], p["status"]),
             "chance_of_playing_percent": 100 if chance is None and p["status"] == "a" else chance,
             "news": p["news"] or None,
+            "penalties": {1: "takes them", 2: "next in line"}.get(p["penalties"]),
         }

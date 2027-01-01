@@ -25,7 +25,7 @@ def test_the_page_has_the_team_transfers_and_fixtures(fake, make, monkeypatch):
     assert best["in"] in after
     assert best["out"] not in after
     assert len(after) == 15
-    assert after <= set(data["players"])
+    assert {str(p) for p in after} <= set(data["players"])
 
 
 def test_every_player_has_his_own_best_replacements(fake, make):
@@ -38,7 +38,8 @@ def test_every_player_has_his_own_best_replacements(fake, make):
     assert max(outs.count(o) for o in outs) <= 2
     assert [o["gain"] for o in options] == sorted((o["gain"] for o in options), reverse=True)
     best = tools.suggest_transfers()["suggestions"][0]
-    assert (options[0]["out"], options[0]["in"]["full_name"]) == (best["out_full_name"], best["in_full_name"])
+    [out] = tools.get_players([best["out_full_name"]])["players"]
+    assert (options[0]["out"], options[0]["in"]["full_name"]) == (out["id"], best["in_full_name"])
 
 
 def test_text_from_fpl_cannot_become_code_on_the_page(fake, make):
@@ -54,7 +55,7 @@ def test_the_example_neither_shows_nor_changes_the_real_team(fake, make, tmp_pat
     clubs = [6, 6, 6, 5, 4, 3, 2, 5, 4, 3, 2, 1, 4, 3, 1]  # other players than in the real team
     squad = [player_id(club, place) for place, club in enumerate(clubs)]
     names = {r["id"]: r["name"] for r in query(tools.database, "SELECT id, name FROM players")}
-    example = example_tools(tools, {"squad": [names[p] for p in squad], "bank": 2}, tmp_path / "example.db")
+    example = example_tools(tools, {"squad": [{"code": 1000 + p} for p in squad], "bank": 2}, tmp_path / "example.db")
     team = example.get_my_team()
     assert {p["name"] for p in team["players"]} == {names[p] for p in squad}
     assert [p["role"] for p in team["players"][:3]] == ["captain", "vice-captain", None]
@@ -78,3 +79,38 @@ def test_the_captain_is_the_best_player():
     assert team["starts"][0]["position"] == "FWD"
     assert team["points"] == 4 + 4 * 2 + 5 * 5 + 9 * 2
     assert team["bench"][0]["position"] == "GKP"
+
+
+def test_several_transfers_are_on_the_page(fake, make):
+    for place in (2, 7, 12):
+        fake.changes[player_id(6, place)] = {"extra_xg": 1.5}
+    data = collect(make())
+    assert [len(p["in"]) for p in data["plans"]] == [2, 3]
+    for plan in data["plans"]:
+        after = {*plan["team"]["starts"], *plan["team"]["bench"]}
+        assert set(plan["in"]) <= after and not set(plan["out"]) & after
+
+
+def test_two_players_with_the_same_name_are_two_players_on_the_page(fake, make):
+    for who in fake.squad[2:4]:
+        fake.changes[who] = {"web_name": "Silva", "first_name": "João", "second_name": "Silva"}
+    data = collect(make())
+    assert {*data["team"]["starts"], *data["team"]["bench"]} == set(fake.squad)
+
+
+def test_an_example_player_who_has_left_is_replaced(fake, make, tmp_path):
+    clubs = [6, 6, 6, 5, 4, 3, 2, 5, 4, 3, 2, 1, 4, 3, 1]
+    places = ["GKP"] * 2 + ["DEF"] * 5 + ["MID"] * 5 + ["FWD"] * 3
+    squad = [
+        {"code": 1000 + player_id(club, place), "position": name}
+        for place, (club, name) in enumerate(zip(clubs, places, strict=True))
+    ]
+    squad[4]["code"] = 99999
+    team = example_tools(make(), {"squad": squad, "bank": 2}, tmp_path / "example.db").get_my_team()["players"]
+    assert sorted(p["position"] for p in team) == sorted(places)
+    assert max([p["club"] for p in team].count(p["club"]) for p in team) <= 3
+
+
+def test_the_page_says_how_many_gameweeks_it_looks_ahead(fake, make):
+    fake.play_until(14)
+    assert collect(make())["ahead"] == 1

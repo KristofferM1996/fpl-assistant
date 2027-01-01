@@ -35,7 +35,7 @@ def test_two_players_with_the_same_name_are_not_guessed(fake, make):
     fake.changes[8] = {"web_name": "Wilson", "first_name": "Harry", "second_name": "Wilson"}
     fake.changes[30] = {"web_name": "Wilson", "first_name": "Callum", "second_name": "Wilson"}
     tools = make()
-    with pytest.raises(ToolProblem, match=r"Harry Wilson \(ASH, MID\), Callum Wilson \(BAR, FWD\)"):
+    with pytest.raises(ToolProblem, match=r"Harry Wilson \(ASH, MID, id 8\), Callum Wilson \(BAR, FWD, id 30\)"):
         tools.get_players(["Wilson"])
     assert tools.get_players(["Callum Wilson"])["players"][0]["club"] == "BAR"
 

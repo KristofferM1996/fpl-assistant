@@ -1,3 +1,17 @@
+[project]
+name = "fpl-assistant"
+version = "1.0.0"
+description = "Finds the best transfers in Fantasy Premier League and lets Claude explain why."
+requires-python = ">=3.12"
+license = "MIT"
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+packages = ["fpl", "warehouse"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
