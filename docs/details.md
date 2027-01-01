@@ -191,7 +191,7 @@ I asked Claude ten questions through the MCP server, about transfers, captains a
 ## Limits
 
 - The numbers on the example page are updated several times a day, but the answers from Claude were saved before gameweek 20. The page does not ask Claude when you open it.
-- The forecast does not know about news from today. Claude can see who takes the penalties, but the forecast does not use it, because FPL does not say who took them earlier, so it could not be tested. A player who has been injured for a while looks worse than he is.
+- The forecast does not know about news from today. Claude can see who takes the penalties, but the forecast does not use it, because FPL does not say who took them earlier, so it could not be tested. From gameweek 20 the takers are saved together with the forecasts, so that it can be tested later. A player who has been injured for a while looks worse than he is.
 - A new signing has no forecast before he has played in the league, and the program says so. 41 players arrived after gameweek 3, and they got 0.2 points on average in each of their first three matches, so 0 is usually close. Few of them were expensive, so it says less about a big signing.
 - It plans transfers for the next gameweek only, and not which ones to make in the gameweeks after that.
 - Transfers you have already made for the next gameweek are not included, because FPL keeps them secret until the deadline.
