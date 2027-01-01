@@ -24,11 +24,14 @@ def update_record(tools: Tools, path: Path, now: datetime | None = None) -> str:
             forecasts = {str(p): [round(f, 2), round(a, 2)] for p, (f, a) in tools.next_forecasts().items()}
             key = f"{season}-{week['number']}"
             # An unchanged forecast keeps its time, so that Git only shows real changes.
-            if forecasts and forecasts != record.get(key, {}).get("forecasts"):
+            # FPL only says who takes the penalties now, so it is saved here to be tested later.
+            takers = [p["id"] for p in query(tools.database, "SELECT id FROM players WHERE penalties = 1 ORDER BY id")]
+            new = {"forecasts": forecasts, "penalty_takers": takers}
+            if forecasts and new != {name: record.get(key, {}).get(name) for name in new}:
                 record[key] = {
                     "saved": now.isoformat(timespec="minutes"),
                     "deadline": week["deadline"],
-                    "forecasts": forecasts,
+                    **new,
                 }
                 done.append(f"saved {len(forecasts)} forecasts for gameweek {week['number']}")
     path.parent.mkdir(parents=True, exist_ok=True)

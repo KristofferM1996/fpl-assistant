@@ -70,3 +70,13 @@ def test_seasons_are_kept_apart(fake, make, tmp_path):
     record = json.loads(path.read_text(encoding="utf-8"))
     assert list(record) == ["2025-5", "2026-11"]
     assert [w["gameweek"] for w in summary(record)] == [11]
+
+
+def test_the_penalty_takers_are_saved_with_the_forecast(fake, make, tmp_path):
+    fake.changes[8], fake.changes[9] = {"penalties_order": 1}, {"penalties_order": 2}
+    tools, path = make(), tmp_path / "record.json"
+    update_record(tools, path, deadline(tools) - timedelta(hours=9))
+    assert json.loads(path.read_text(encoding="utf-8"))["2026-11"]["penalty_takers"] == [8]
+    fake.changes[8], fake.changes[9] = {"penalties_order": 2}, {"penalties_order": 1}
+    assert "saved" in update_record(make(), path, deadline(tools) - timedelta(hours=5))
+    assert json.loads(path.read_text(encoding="utf-8"))["2026-11"]["penalty_takers"] == [9]
