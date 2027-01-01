@@ -80,4 +80,4 @@ They need no keys and cost nothing.
 
 [More about the limits](docs/details.md#limits)
 
-The code was written with AI coding agents. Not connected to the Premier League.
+The code was written with AI coding agents. [MIT licence](LICENSE). Not connected to the Premier League.
