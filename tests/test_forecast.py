@@ -4,7 +4,20 @@ import pytest
 from fake_fpl import TEAM, player_id
 
 from fpl.api import FplApi
-from fpl.backtest import FIRST_TEST, GROUPS, METHODS, backtest, by_week, correlation, ranks, report, rmse, said_and_got
+from fpl.backtest import (
+    FIRST_TEST,
+    GROUPS,
+    METHODS,
+    backtest,
+    by_week,
+    correlation,
+    guesses,
+    ranks,
+    report,
+    rmse,
+    said_and_got,
+    usual_range,
+)
 from fpl.database import query, sql, update
 from fpl.forecast import Forecast, lost_for_goals
 from fpl.tools import ToolProblem
@@ -68,7 +81,7 @@ def test_the_test_never_looks_at_the_answer(fake, make):
     seen = []
     changed = [r | ({"xg": 9.0} if r["gameweek"] == 14 else {}) for r in rows]
     for version in (rows, changed):
-        seen.append([(name, round(miss, 9), count) for name, miss, _, count in backtest(version, first=14)])
+        seen.append([(name, round(miss, 9), count) for name, miss, _, count in backtest(by_week(guesses(version, 14)))])
     assert seen[0] == seen[1]
     assert seen[0][0][2] == 90
 
@@ -131,9 +144,9 @@ def test_a_database_from_an_older_version_is_built_again(fake, make):
 def test_every_gameweek_with_enough_matches_before_it_is_tested(fake, make):
     fake.play_until(14)
     rows = history(make())
-    weeks = by_week(rows)
+    weeks = by_week(guesses(rows))
     assert [w["gameweek"] for w in weeks] == list(range(FIRST_TEST, 15))
-    assert backtest(rows)[0][3] == sum(w["count"] for w in weeks)
+    assert backtest(weeks)[0][3] == sum(w["count"] for w in weeks)
 
 
 def test_a_big_miss_counts_more_in_the_typical_miss():
@@ -145,7 +158,8 @@ def test_a_big_miss_counts_more_in_the_typical_miss():
 def test_every_forecast_is_in_one_group(fake, make):
     fake.play_until(14)
     rows = history(make())
-    weeks, groups = by_week(rows), said_and_got(rows)
+    tested = guesses(rows)
+    weeks, groups = by_week(tested), said_and_got(tested)
     assert len(groups) == len(METHODS)
     for method, points in enumerate(groups):
         said = [s for s, _ in points]
@@ -154,4 +168,38 @@ def test_every_forecast_is_in_one_group(fake, make):
     sizes = [count * (g + 1) // GROUPS - count * g // GROUPS for g in range(GROUPS)]
     totals = [sum(got * n for (_, got), n in zip(points, sizes, strict=True)) for points in groups]
     assert max(totals) - min(totals) < 1e-6  # the same matches, only in another order
-    assert said_and_got(rows, first=99) == []
+    assert said_and_got(guesses(rows, 99)) == []
+
+
+def test_a_gameweek_that_is_being_played_is_not_tested_yet(fake, make):
+    fake.play_until(14)
+    next(f for f in fake.fixtures if f["event"] == 14)["finished"] = False
+    assert max(week for week, _ in guesses(history(make()))) == 13
+
+
+def test_every_forecast_counts_the_same_in_the_average_miss():
+    weeks = [{"count": 3, "miss": [1, 1, 1], "order": [0, 0, 0]}, {"count": 1, "miss": [5, 1, 1], "order": [1, 0, 0]}]
+    name, miss, order, count = backtest(weeks)[0]
+    assert (miss, order, count) == (2, 0.25, 4)
+
+
+def test_the_first_matches_can_end_without_a_chance_for_the_away_teams():
+    forecast = Forecast([row(1, 1, xg=1.0), row(1, 2, club=2, opponent=1, home=False, xg=0)])
+    assert 1 < forecast.home_factor < 1.2
+    assert forecast.points(1, 2, False) > 0
+
+
+def test_a_player_who_has_moved_is_judged_with_the_defence_of_his_new_club():
+    rows = []
+    for week in range(1, 11):
+        rows.append(row(week, 1, "DEF", club=1, opponent=3))
+        rows += [row(week, 7, club=3, opponent=1, xg=0.2), row(week, 8, club=3, opponent=2, xg=3.0)]
+    forecast = Forecast(rows)
+    assert forecast.points(1, 3, True, club=1) > forecast.points(1, 3, True, club=2)
+
+
+def test_the_usual_range_is_wider_than_one_number(fake, make):
+    weeks = [(week, [(i % 10, (i / 100, 0, 0)) for i in range(500)]) for week in range(4, 6)]
+    low, high = usual_range(weeks, 2.0)
+    assert low in (0, 1) and high in (8, 9)  # 0 to 9 are equally common
+    assert usual_range([], 2.0) is None

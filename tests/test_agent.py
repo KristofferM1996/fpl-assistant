@@ -7,7 +7,7 @@ import anthropic
 import httpx2
 import pytest
 
-from fpl.__main__ import use_claude
+from fpl.__main__ import chat, use_claude
 from fpl.agent import MAX_ROUNDS, NOTHING_LOOKED_UP, AgentError, Conversation, ask
 
 
@@ -173,3 +173,32 @@ def test_a_failed_question_does_not_disturb_the_next_one(tools):
         talk.ask("First")
     talk.ask("Second")
     assert claude.requests[1]["messages"] == [{"role": "user", "content": "Second"}]
+
+
+def test_a_missing_database_goes_back_to_the_model(tools, tmp_path):
+    tools.database = tmp_path / "none.db"
+    claude = FakeClaude(("tool_use", [call("get_my_team")]), ("end_turn", [text("Update first.")]))
+    ask("?", tools, claude.client)
+    assert "python -m fpl update" in claude.tool_results()[0]["content"]
+
+
+def test_a_chat_goes_on_after_a_short_problem(monkeypatch, capsys):
+    asked = []
+
+    class Talk:
+        def ask(self, question):
+            asked.append(question)
+            request = httpx2.Request("POST", "http://test")
+            if question == "one":
+                raise anthropic.RateLimitError("busy", response=httpx2.Response(429, request=request), body=None)
+            if question == "two":
+                raise anthropic.APIConnectionError(request=request)
+            raise anthropic.AuthenticationError("key", response=httpx2.Response(401, request=request), body=None)
+
+    questions = iter(["one", "two", "three"])
+    monkeypatch.setattr("fpl.__main__.read_question", lambda: next(questions))
+    with pytest.raises(anthropic.AuthenticationError):
+        chat(Talk())
+    assert asked == ["one", "two", "three"]
+    shown = capsys.readouterr().err
+    assert "Too many requests" in shown and "Could not reach" in shown

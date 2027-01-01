@@ -84,7 +84,7 @@ It can also be given when a shot is saved, blocked or hits the woodwork and a te
 
 A clean sheet gives 4 points to goalkeepers and defenders and 1 point to midfielders. The player must have played at least 60 minutes. A goal after he has gone off does not take it away.
 
-Goalkeepers and defenders lose 1 point for every 2 goals their team lets in.
+Goalkeepers and defenders lose 1 point for every 2 goals their team lets in while they are on the pitch.
 
 ## Saves and penalties
 

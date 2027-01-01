@@ -82,6 +82,8 @@
   "times": 173,
   "crowd": 4.16,
   "others": 3.46,
+  "crowd_minutes": 238,
+  "others_minutes": 212,
   "low": 0.2,
   "high": 1.2
  },

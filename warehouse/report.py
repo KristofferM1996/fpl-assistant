@@ -18,6 +18,8 @@ def make_report(crowd: list, twins: list, bandwagons: list, matches: int) -> dic
             "times": len(twins),
             "crowd": round(mean(row[2] for row in twins), 2),
             "others": round(mean(row[3] for row in twins), 2),
+            "crowd_minutes": round(mean(row[4] for row in twins)),
+            "others_minutes": round(mean(row[5] for row in twins)),
             "low": round(low, 1),
             "high": round(high, 1),
         },
@@ -29,6 +31,8 @@ def make_report(crowd: list, twins: list, bandwagons: list, matches: int) -> dic
 
 
 def _total(rows: list) -> dict:
+    if not rows:
+        return {"times": 0, "before": 0.0, "after": 0.0}
     times = sum(row[1] for row in rows)
     before, after = (sum(row[1] * row[i] for row in rows) / times for i in (2, 3))
     return {"times": times, "before": round(before, 2), "after": round(after, 2)}
@@ -39,7 +43,7 @@ def likely_range(twins: list, rounds: int = 5000) -> tuple[float, float]:
 
     Players in the same gameweek share luck, so drawing single players would make the answer look too certain."""
     weeks = defaultdict(list)
-    for gameweek, _, crowd, others in twins:
+    for gameweek, _, crowd, others, *_ in twins:
         weeks[gameweek].append(crowd - others)
     draw, groups = random.Random(1), list(weeks.values())
     leads = sorted(mean(x for week in draw.choices(groups, k=len(groups)) for x in week) for _ in range(rounds))

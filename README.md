@@ -24,9 +24,11 @@ It looks at my team before each deadline and works out what every legal transfer
 
 A single match is still mostly luck: the typical miss is 3.1 points, against 3.25 for the average. Each forecast is now saved in public before the deadline, so anyone can check it.
 
+**Good forecasts are not enough to win.** I played gameweeks 4 to 18 again with 100 different squads. The assistant got 54.5 points per gameweek, and 49.6 without any transfers. But it was not clearly better than simple rules: buying the most popular player gave 55.3. From gameweek 12 on, which I had not used to choose the settings, two of the three simple rules did better. Half a season is too short to say which way is best.
+
 **Simple search won.** Combining keywords and vectors is often recommended. On my 30 test questions about the rules, vectors alone had the right rule among the first four in 87% of the cases, and the combination in 73%.
 
-How I tested [the crowd](docs/details.md#does-it-pay-to-follow-the-crowd), [the forecast](docs/details.md#how-good-is-the-forecast) and [the search](docs/details.md#how-well-does-the-rule-search-work).
+How I tested [the crowd](docs/details.md#does-it-pay-to-follow-the-crowd), [the forecast](docs/details.md#how-good-is-the-forecast), [the transfers](docs/details.md#does-the-assistant-give-more-points) and [the search](docs/details.md#how-well-does-the-rule-search-work).
 
 ## How it works
 
@@ -42,11 +44,11 @@ flowchart LR
 
 | | Used for | Where |
 |---|---|---|
-| **Python** | Forecasts and every legal transfer | [`forecast.py`](fpl/forecast.py), [`tools.py`](fpl/tools.py) |
+| **Python** | Forecasts, every legal transfer, and the best ones to make together | [`forecast.py`](fpl/forecast.py), [`plan.py`](fpl/plan.py) |
 | **SQL and Snowflake** | The analysis of 12,022 player matches | [`warehouse/`](warehouse) |
 | **Claude API and MCP** | An agent that answers with the numbers and rules it looked up | [`agent.py`](fpl/agent.py), [`server.py`](fpl/server.py) |
 | **RAG** | Finding the right rule, and showing it as a source | [`search.py`](fpl/search.py) |
-| **GitHub Actions** | Tests on Windows and Linux, and a new page every morning | [`workflows/`](.github/workflows) |
+| **GitHub Actions** | Tests on Windows and Linux, and a new page several times a day | [`workflows/`](.github/workflows) |
 | **HTML and JavaScript** | The page, without frameworks | [`page.html`](fpl/page.html) |
 
 ## Try it
@@ -74,8 +76,8 @@ They need no keys and cost nothing.
 
 ## Limits
 
-- It does not know today's news or who takes the penalties.
-- It suggests one transfer at a time.
+- It does not know today's news, and the forecast does not use who takes the penalties.
+- It plans transfers for the next gameweek, and not which ones to make later.
 - The answers from Claude on the live page are saved examples, and the Snowflake analysis stops at gameweek 18, when I made it.
 
 [More about the limits](docs/details.md#limits)

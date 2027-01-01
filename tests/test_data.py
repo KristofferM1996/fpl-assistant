@@ -67,16 +67,13 @@ def test_goals_from_a_former_club_are_not_given_to_the_new_one(fake, make):
     assert fenway["created"] < 1.4 + 0.05
 
 
-def test_two_matches_in_one_gameweek_are_left_out_of_the_averages(fake, make):
+def test_two_matches_in_one_gameweek_are_two_rows(fake, make):
     extra = dict(fake.fixtures[0], id=999, event=2)
     fake.fixtures.append(extra)
-    tools = make()
-    [row] = query(
-        tools.database,
-        "SELECT COUNT(*) AS n FROM appearances WHERE gameweek = 2 AND fixture IS NULL AND player = ?",
-        (player_id(extra["team_h"], 0),),
-    )
-    assert row["n"] == 1
+    tools, who = make(), player_id(extra["team_h"], 0)
+    double = [r for r in rows_for(tools, who) if r["gameweek"] == 2]
+    assert len(double) == 2
+    assert {r["minutes"] for r in double} == {90}
 
 
 def test_after_a_free_hit_the_old_squad_is_used(fake, make):
@@ -103,3 +100,83 @@ def test_everything_still_works_after_the_last_gameweek(fake, make):
     team = make().get_my_team()
     assert team["next_gameweek"] is None
     assert "the season is over" in show_team(team)
+
+
+def rows_for(tools, player):
+    return query(tools.database, "SELECT * FROM appearances WHERE player = ? ORDER BY fixture", (player,))
+
+
+def test_an_empty_database_after_a_failed_first_update_says_what_to_do(fake, tmp_path):
+    path = tmp_path / "fpl.db"
+    fake.broken.add("fixtures")
+    with pytest.raises(FplError):
+        update(path, FplApi(fake))
+    with pytest.raises(FplError, match="There is no data yet"):
+        query(path, "SELECT * FROM facts")
+
+
+def test_data_from_an_older_version_says_what_to_do(tools):
+    with sqlite3.connect(tools.database) as db:
+        db.execute("PRAGMA user_version = 1")
+    db.close()
+    with pytest.raises(FplError, match="another version"):
+        tools.get_my_team()
+
+
+def test_fpl_is_asked_again_when_it_is_busy():
+    answers = [503, 429, 200]
+    api = FplApi(httpx2.MockTransport(lambda request: httpx2.Response(answers.pop(0), json={"fine": 1})))
+    assert api.season() == {"fine": 1}
+
+
+def test_the_last_five_matches_do_not_count_one_that_is_not_played(fake, make):
+    for fixture in fake.fixtures:
+        if fixture["event"] == 10 and 1 in (fixture["team_h"], fixture["team_a"]):
+            playing = {fixture["team_h"], fixture["team_a"]}
+        elif fixture["event"] == 10:
+            fixture["finished"] = False
+    waiting = next(c for c in range(1, 7) if c not in playing)
+    players = {p["id"]: p for p in query(make().database, sql("players"))}
+    assert players[player_id(1, 5)]["last5_minutes"] == players[player_id(waiting, 5)]["last5_minutes"] == 450
+
+
+def test_a_gameweek_is_not_whole_before_every_match_is_played(fake, make):
+    fake.fixtures[9 * 3]["finished"] = False  # one match in gameweek 10
+    rows = query(make().database, sql("history"))
+    assert {r["gameweek"] for r in rows if not r["whole_week"]} == {10}
+
+
+def test_matches_for_a_former_club_keep_that_club_also_against_the_new_one(fake, make):
+    who = player_id(6, 14)
+    fake.changes[who] = {"played_for": 1}
+    tools = make()
+    assert {r["club"] for r in rows_for(tools, who)} == {1}
+    history = [r for r in query(tools.database, sql("history")) if r["player"] == who]
+    assert len(history) == 10
+    assert sum(r["opponent"] == 6 for r in history) == 2
+
+
+def test_nothing_strange_from_fpl_stops_the_update(fake, make):
+    fake.changes[90] = {"element_type": 5}  # FPL had managers as players one season
+    fake.fixtures = [f for f in fake.fixtures if f["event"] != 15]
+    players = query(make().database, "SELECT id FROM players")
+    assert len(players) == 89
+    fake.current, fake.fixtures = 0, []
+    fake.year = 2027
+    make(None)
+
+
+def test_a_new_season_forgets_the_team_since_the_number_can_be_someone_elses(fake, make):
+    tools = make()
+    fake.year = 2027
+    fake.asked.clear()
+    assert "new season" in update(tools.database, FplApi(fake))
+    assert not [p for p in fake.asked if p.startswith("entry")]
+
+
+def test_a_team_that_started_late_bought_at_the_prices_then(fake, make):
+    fake.changes[fake.squad[0]] = {"now_cost": 60, "cost_change_start": 20}
+    started_first = make().get_my_team()["players"][0]
+    fake.started = 4  # when the made-up history says he cost 5.0, and not 4.0
+    started_late = make().get_my_team()["players"][0]
+    assert (started_first["selling_price"], started_late["selling_price"]) == (5.0, 5.5)

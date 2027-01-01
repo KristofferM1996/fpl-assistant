@@ -9,6 +9,8 @@ MAX_FREE = 5
 MAX_PER_CLUB = 3
 HIT = 4
 UNLIMITED = ("wildcard", "freehit")
+# Fewest and most of each position in a legal line-up. 2 midfielders, since there are only 5 defenders and 3 forwards.
+LINE_UP = {"GKP": (1, 1), "DEF": (3, 5), "MID": (2, 5), "FWD": (1, 3)}
 
 
 def free_transfers(gameweeks: list[dict], chips: dict[int, str]) -> int:
@@ -38,11 +40,10 @@ def selling_price(bought_for: int, price: int) -> int:
 def best_line_up(players: list[tuple[str, float]]) -> list[int]:
     """The places in the list of the 11 who give most points in a legal line-up, best first. The best is captain."""
     best_first = sorted(range(len(players)), key=lambda i: -players[i][1])
-    by_position = {p: [i for i in best_first if players[i][0] == p] for p in ("GKP", "DEF", "MID", "FWD")}
-    needed = {"GKP": 1, "DEF": 3, "MID": 2, "FWD": 1}  # 2 midfielders, since there are only 5 defenders and 3 forwards
-    chosen = {i for p, n in needed.items() for i in by_position[p][:n]}
+    by_position = {p: [i for i in best_first if players[i][0] == p] for p in LINE_UP}
+    chosen = {i for p, (fewest, _) in LINE_UP.items() for i in by_position[p][:fewest]}
     rest = [i for i in best_first if i not in chosen and players[i][0] != "GKP"]
-    chosen.update(rest[: 11 - sum(needed.values())])
+    chosen.update(rest[: 11 - len(chosen)])
     return [i for i in best_first if i in chosen]
 
 
@@ -50,6 +51,40 @@ def best_eleven(players: list[tuple[str, float]]) -> float:
     """The points of the best line-up, with the captain counted twice."""
     points = [players[i][1] for i in best_line_up(players)]
     return sum(points) + points[0] if points else 0.0
+
+
+def squad_points(team: list[dict], expected: dict[int, list[float]]) -> float:
+    """The points of the best line-up in each gameweek, added together."""
+    weeks = range(len(expected[team[0]["id"]]))
+    return sum(best_eleven([(p["position"], expected[p["id"]][w]) for p in team]) for w in weeks)
+
+
+def most_gain(out: list[float], new: list[float]) -> float:
+    """A transfer can never give more than this: he starts as captain in every gameweek where he is the better one."""
+    return sum(2 * max(0.0, n - o) for o, n in zip(out, new, strict=True))
+
+
+def rank_transfers(
+    squad: list[dict], market: list[dict], expected: dict[int, list[float]], bank: int, worth: float = 0.05
+) -> list[tuple[float, dict, dict]]:
+    """Every allowed transfer that makes the best line-up better, as (gain, out, in) with the best first.
+
+    The total of each player is not compared first: someone who is worse in total can still be better in the one
+    gameweek where he would start."""
+    now = squad_points(squad, expected)
+    found = []
+    for out in squad:
+        rest = [p for p in squad if p is not out]
+        for new in market:
+            if (
+                new["position"] == out["position"]
+                and new["price"] <= out["selling_price"] + bank
+                and most_gain(expected[out["id"]], expected[new["id"]]) >= worth
+                and check_transfers(squad, [out], [new], bank, 1)["allowed"]
+                and (gain := squad_points([*rest, new], expected) - now) >= worth
+            ):
+                found.append((gain, out, new))
+    return sorted(found, key=lambda f: -f[0])
 
 
 def check_transfers(squad: list[dict], out: list[dict], new: list[dict], bank: int, free: int) -> dict:

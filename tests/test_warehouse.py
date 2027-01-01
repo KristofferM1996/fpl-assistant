@@ -1,12 +1,15 @@
 import gzip
 import json
+import sys
+from contextlib import contextmanager
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pytest
 
 from fpl.api import FplApi, FplError
 from fpl.page import make_page
-from warehouse.__main__ import SQL, LoadProblem, load, report
+from warehouse.__main__ import SQL, LoadProblem, load, main, report
 from warehouse.files import write_files
 from warehouse.report import likely_range
 
@@ -24,7 +27,7 @@ def files(fake, folder, **choices):
 
 ANSWERS = {
     "crowd": [("bought", 4, 20, 6.0, 4.0), ("bought", 5, 10, 9.0, 1.0), ("sold", 4, 20, 2.0, 3.0)],
-    "twins": [(4, 1, 5.0, 3.0), (4, 2, 4.0, 4.0), (5, 3, 6.0, 3.0)],
+    "twins": [(4, 1, 5.0, 3.0, 270, 200), (4, 2, 4.0, 4.0, 240, 210), (5, 3, 6.0, 3.0, 240, 190)],
     "bandwagons": [("Groß", "BHA", 6, 1_570_638, 10.67, 3.67)],
 }
 
@@ -113,3 +116,26 @@ def test_the_saved_report_is_on_the_page_only_when_there_is_one(make, tmp_path, 
     assert '"crowd":null' in make_page(tools).read_text(encoding="utf-8")
     report(FakeSnowflake(), tmp_path / "crowd.json")
     assert "Groß" in make_page(tools).read_text(encoding="utf-8")
+
+
+def test_a_report_without_enough_gameweeks_says_so(tmp_path):
+    db = FakeSnowflake()
+    db.answers = db.answers | {"twins": []}
+    with pytest.raises(LoadProblem, match="too few gameweeks"):
+        report(db, tmp_path / "crowd.json")
+    assert not (tmp_path / "crowd.json").exists()
+
+
+def test_the_connection_can_be_named_after_the_command(monkeypatch):
+    used = []
+    connector = SimpleNamespace(connect=lambda **how: used.append(how) or open_fake(), Error=RuntimeError)
+    monkeypatch.setitem(sys.modules, "snowflake", SimpleNamespace(connector=connector))
+    monkeypatch.setitem(sys.modules, "snowflake.connector", connector)
+    monkeypatch.setattr("warehouse.__main__.report", lambda db, path: "done")
+    assert main(["report", "--connection", "mine"]) == 0
+    assert used[0]["connection_name"] == "mine"
+
+
+@contextmanager
+def open_fake():
+    yield FakeSnowflake()

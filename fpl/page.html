@@ -100,6 +100,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .swap { display: flex; align-items: center; }
 .swap .shirt { width: 38px; height: 35px; }
 .swap .shirt:first-child { margin-right: -12px; }
+#plans-title { margin-top: 26px; }
 .move strong { display: block; line-height: 1.25; }
 .move small { color: var(--mint); font-size: .84rem; }
 .gain { font: 700 1.75rem/1 var(--wide); color: var(--yellow); font-variant-numeric: tabular-nums; }
@@ -189,6 +190,8 @@ th { text-align: left; font-weight: 650; white-space: nowrap; }
 .d1 { background: var(--d1); } .d2 { background: var(--d2); } .d3 { background: var(--d3); } .d4 { background: var(--d4); } .d5 { background: var(--d5); }
 
 .trust { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 64px; margin-top: 34px; align-items: start; }
+.manager { margin-top: 48px; padding-top: 34px; border-top: 1px solid var(--line); } .manager h3 { font-size: 1.6rem; }
+.manager p { margin-top: 10px; max-width: 78ch; } .manager .lead-cell { white-space: nowrap; font-size: 1rem; }
 section#built { background: linear-gradient(var(--deep), var(--night)); color: var(--chalk); }
 .how { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
 .how li { border-top: 3px solid var(--yellow); padding-top: 16px; }
@@ -251,6 +254,8 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
       <h2 id="moves-title"></h2>
       <p id="moves-text"></p>
       <ul class="moves" id="moves"></ul>
+      <h3 id="plans-title">Or several together</h3>
+      <ul class="moves" id="plans"></ul>
       <button class="more back" id="back" type="button">Back to the best transfers</button>
     </div>
   </div>
@@ -294,6 +299,12 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
         <ul class="record" id="record"></ul>
       </div>
     </div>
+    <div class="manager" id="manager">
+      <h3 id="manager-title"></h3>
+      <p class="soft" id="manager-text"></p>
+      <div class="scroll"><table class="plain" id="strategies"></table></div>
+      <p class="soft" id="manager-note"></p>
+    </div>
   </div></section>
   <section id="ask"><div class="wrap">
     <h2>Then ask Claude why</h2>
@@ -316,10 +327,10 @@ footer p { margin: 0 0 4px; max-width: none; } footer a { color: var(--yellow); 
   <section id="built"><div class="wrap">
     <h2>How it is built</h2>
     <ol class="how">
-      <li><h3>Fetch</h3><p class="tech">Python, REST API, GitHub Actions</p><p>Every morning the FPL API is read, checked and saved. The page you are looking at is made again.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/database.py">database.py</a></li>
+      <li><h3>Fetch</h3><p class="tech">Python, REST API, GitHub Actions</p><p>Several times a day the FPL API is read, checked and saved. The page you are looking at is made again.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/database.py">database.py</a></li>
       <li><h3>Analyse</h3><p class="tech">SQL, Snowflake, SQLite</p><p>Snowflake holds the whole season for the big questions. A small local database answers the daily ones.</p><a href="https://github.com/KristofferM1996/fpl-assistant/tree/main/warehouse/sql">warehouse/sql</a></li>
       <li><h3>Forecast</h3><p class="tech">Python, tested on past gameweeks</p><p>Each player's chances are weighed against the next opponent. Then every legal transfer is tried.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/forecast.py">forecast.py</a></li>
-      <li><h3>Explain</h3><p class="tech">Claude API, MCP, vector search</p><p>Claude looks up the numbers and rules with seven tools before it answers. It can only read.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/agent.py">agent.py</a></li>
+      <li><h3>Explain</h3><p class="tech">Claude API, MCP, vector search</p><p>Claude looks up the numbers and rules with eight tools before it answers. It can only read.</p><a href="https://github.com/KristofferM1996/fpl-assistant/blob/main/fpl/agent.py">agent.py</a></li>
     </ol>
   </div></section>
 </main>
@@ -340,6 +351,12 @@ const KITS = {
   MUN: ["#d8202a", "#d8202a"], NEW: ["#1b1b1b", "#1b1b1b", "#fff"], NFO: ["#d3202f", "#d3202f"], TOT: ["#fff", "#17264d"], SUN: ["#e0263a", "#e0263a", "#fff"],
 };
 
+// A club that has come up since the list was made gets a colour of its own, made from its letters
+function newKit(club) {
+  const hue = [...club].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) % 360;
+  return [`hsl(${hue} 55% 42%)`, `hsl(${hue} 55% 42%)`];
+}
+
 // Text is always added as text, never as HTML
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -349,7 +366,7 @@ function el(tag, className, text) {
 }
 function shirt(club) {
   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
-  const [body, sleeves, stripes] = KITS[club] || ["#8a8f8b", "#8a8f8b"];
+  const [body, sleeves, stripes] = KITS[club] || newKit(club);
   svg.setAttribute("viewBox", "0 0 46 42"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "shirt");
   const add = (d, fill, outline) => {
     const path = document.createElementNS(ns, "path");
@@ -369,14 +386,15 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const when = text => new Date(text).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
 const day = text => new Date(text).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 // "GW19: TOT home, difficulty 4" -> "TOT (H)"
-const opponent = line => !line ? "" : line.replace(/^GW\d+: /, "").replace(/ home, difficulty \w+/g, " (H)").replace(/ away, difficulty \w+/g, " (A)").replace(" and ", ", ");
+const opponent = line => !line ? "" : line.replace(/^GW\d+: /, "").replace(/ home, difficulty \w+/g, " (H)").replace(/ away, difficulty \w+/g, " (A)").replaceAll(" and ", ", ");
 
+// Players are known by their number here, since two can have the same name
 function playerCard(name, captain, added) {
-  const p = data.players[name], card = el("button", "player" + (name === added ? " new" : "") + (name === selling ? " out" : "")), top = el("div", "top"), match = el("div", "match");
+  const p = data.players[name], card = el("button", "player" + (added.includes(name) ? " new" : "") + (name === selling ? " out" : "")), top = el("div", "top"), match = el("div", "match");
   top.append(shirt(p.club));
   if (captain) { const c = el("span", "captain", "C"); c.title = "Captain, who counts twice"; top.append(c); }
-  const next = p.next_fixtures.map((line, i) => `${line.replace("difficulty", "difficulty for him")}, ${p.expected_points[i].toFixed(1)} points`);
-  card.title = [`${p.full_name}, ${p.price.toFixed(1)}m`, ...next, p.news].filter(Boolean).join("\n");
+  const next = p.next_fixtures.map((line, i) => `${line.replaceAll("difficulty", "difficulty for him")}, ${p.expected_points[i].toFixed(1)} points`);
+  card.title = [`${p.full_name}, ${p.price.toFixed(1)}m`, ...next, p.range && `8 of 10 players with such a forecast got ${p.range[0]} to ${p.range[1]} points`, p.news].filter(Boolean).join("\n");
   match.textContent = opponent(p.next_fixtures[0]);
   top.append(el("b", "points", (p.expected_points[0] ?? 0).toFixed(1)));
   card.type = "button";
@@ -387,7 +405,7 @@ function playerCard(name, captain, added) {
 }
 const squad = [...data.team.starts, ...data.team.bench];
 let selling = null;
-function showTeam(team, bank = data.bank, free = data.free_transfers, added = null) {
+function showTeam(team, bank = data.bank, free = data.free_transfers, added = []) {
   byId("pitch").replaceChildren(...["GKP", "DEF", "MID", "FWD"].map(position => {
     const row = el("div", "row");
     row.append(...team.starts.filter(name => data.players[name].position === position).map(name => playerCard(name, name === team.starts[0], added)));
@@ -395,7 +413,7 @@ function showTeam(team, bank = data.bank, free = data.free_transfers, added = nu
   }));
   byId("bench").replaceChildren(...team.bench.map(name => playerCard(name, false, added)));
   byId("numbers").replaceChildren(...[
-    [team.points.toFixed(1), "expected points"], [`${bank.toFixed(1)}m`, "in the bank"], [free, free === 1 ? "free transfer" : "free transfers"],
+    [team.points.toFixed(1), data.gameweek ? `expected in GW${data.gameweek}` : "expected points"], [`${bank.toFixed(1)}m`, "in the bank"], [free, free === 1 ? "free transfer" : "free transfers"],
   ].map(([value, label]) => { const item = el("li"); item.append(el("b", "", value), label); return item; }));
 }
 function choose(group, chosen) {
@@ -406,30 +424,37 @@ byId("about").textContent = (data.example ? `Example team, real numbers. Updated
   + (data.example ? "" : data.gameweek ? `The deadline for gameweek ${data.gameweek} is ${when(data.deadline)}.` : "The season is over.");
 byId("team-title").textContent = data.gameweek ? `Best line-up for gameweek ${data.gameweek}` : "The team";
 
+// One transfer, or several together. Tap it to see the team with them, and again to go back
+function moveButton(out, into, note, gain, team, bank) {
+  const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
+  const before = out.map(id => data.players[id]), after = into.map(id => data.players[id]);
+  button.type = "button"; button.setAttribute("aria-pressed", "false");
+  swap.append(shirt(before[0].club), shirt(after[0].club));
+  text.append(...before.map((p, i) => el("strong", "", `${p.name} → ${after[i].name}`)), el("small", "", note));
+  button.append(swap, text, el("span", "gain", signed(gain)));
+  button.onclick = () => {
+    const on = button.getAttribute("aria-pressed") === "true";
+    choose(byId("plans"), null); choose(byId("moves"), null); button.setAttribute("aria-pressed", !on);
+    if (on) showTeam(data.team);
+    else showTeam(team, bank, Math.max(data.free_transfers - into.length, 0), into);
+  };
+  item.append(button);
+  return item;
+}
+
 // The best transfers, or the best replacements for the player who was chosen on the pitch
 function sell(name) {
   selling = name;
   const options = data.transfers.filter(t => !name || t.out === name).slice(0, 4);
+  const best = (data.transfers[0]?.gain ?? 0) - (data.free_transfers ? 0 : 4);
   byId("moves-title").textContent = name ? `Replace ${data.players[name].name}` : "Best transfers";
   byId("moves-text").textContent = options.length ? `Extra points expected over ${plural(data.ahead, "gameweek")}. ${data.free_transfers ? "" : "You have no free transfers, so each also costs 4 points. "}Tap one to try it.`
+    + (!name && best < data.saved ? " They give so little that it is better to save the transfer." : "")
     : name ? "No player you can afford is expected to make the team better here." : "No transfer is expected to make the team better.";
   byId("back").hidden = !name;
-  byId("moves").replaceChildren(...options.map(t => {
-    const item = el("li"), button = el("button", "move"), swap = el("span", "swap"), text = el("span");
-    const before = data.players[t.out], after = data.players[t.in];
-    button.type = "button"; button.setAttribute("aria-pressed", "false");
-    swap.append(shirt(before.club), shirt(after.club));
-    text.append(el("strong", "", `${before.name} → ${after.name}`), el("small", "", `${t.bank.toFixed(1)}m left in the bank`));
-    button.append(swap, text, el("span", "gain", signed(t.gain)));
-    button.onclick = () => {
-      const on = button.getAttribute("aria-pressed") === "true";
-      choose(byId("moves"), on ? null : button);
-      if (on) showTeam(data.team);
-      else showTeam(t.team, t.bank, Math.max(data.free_transfers - 1, 0), t.in);
-    };
-    item.append(button);
-    return item;
-  }));
+  byId("plans-title").hidden = byId("plans").hidden = Boolean(name) || !data.plans.length;
+  byId("moves").replaceChildren(...options.map(t => moveButton([t.out], [t.in], `${t.bank.toFixed(1)}m left in the bank`, t.gain, t.team, t.bank)));
+  byId("plans").replaceChildren(...data.plans.map(p => moveButton(p.out, p.in, `${p.cost ? `${signed(p.gain)}, minus ${p.cost} for the extra transfers` : "No points deducted"}. ${p.bank.toFixed(1)}m left`, p.net_gain, p.team, p.bank)));
   showTeam(data.team);
   // The players were drawn again, so a keyboard user would lose his place
   if (name) document.querySelector(".player.out").focus({ preventScroll: true });
@@ -440,10 +465,10 @@ byId("back").onclick = () => sell(null);
 sell(null);
 
 if (data.conversations.length) {
-  byId("ask-text").textContent = `Real answers from Claude about the example team, saved on ${day(data.answered)}. The numbers are from that day.`;
+  byId("ask-text").textContent = `Real answers from Claude about the example team, saved on ${day(data.answered)} before gameweek ${data.answered_gameweek}.` + (data.answered_gameweek === data.gameweek ? " The numbers can have changed a little since then." : " The team and the numbers above have changed since then.");
   const CHECKS = {
     get_my_team: "The team", get_players: "Player numbers", find_players: "Other players", get_fixtures: "Fixtures",
-    suggest_transfers: "Best transfers", check_transfer: "Price and rules", search_rules: "The rule book",
+    suggest_transfers: "Best transfers", plan_transfers: "Several transfers together", check_transfer: "Price and rules", search_rules: "The rule book",
   };
   // Only the start of a long answer is shown at first. Blank lines split the answer into parts, "- " starts a point, and a short line that ends with : is a heading
   const answer = text => {
@@ -454,7 +479,8 @@ if (data.conversations.length) {
         box.lastChild.append(el("li", "", line.slice(2)));
       } else box.append(/^.{1,60}:$/.test(line) ? el("h3", "", line.slice(0, -1)) : el("p", "", line));
     }
-    const parts = [...box.children], shown = parts[3]?.tagName === "H3" ? 3 : 4, rest = parts.slice(shown);
+    const parts = [...box.children], heading = parts.slice(0, 4).findLastIndex(part => part.tagName === "H3");
+    const shown = heading >= 2 ? heading : 4, rest = parts.slice(shown); // never cut in the middle of a part with a heading
     if (rest.length > 1) {
       const more = el("button", "more", "Read the whole answer");
       more.type = "button"; rest.forEach(part => { part.hidden = true; });
@@ -487,14 +513,31 @@ function draw(tag, values, text) {
   return node;
 }
 const tip = el("div", "tip"); tip.hidden = true; document.body.append(tip);
-function explain(node, text) {
-  node.addEventListener("pointerenter", () => {
-    tip.textContent = text; tip.hidden = false;
-    const at = node.getBoundingClientRect(), x = at.left + at.width / 2 - tip.offsetWidth / 2;
-    tip.style.left = `${scrollX + Math.max(8, Math.min(x, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
-    tip.style.top = `${scrollY + at.top - tip.offsetHeight - 8}px`;
+function showTip(at, text) {
+  tip.textContent = text; tip.hidden = false;
+  const x = at.left + at.width / 2 - tip.offsetWidth / 2;
+  tip.style.left = `${scrollX + Math.max(8, Math.min(x, document.documentElement.clientWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${scrollY + at.top - tip.offsetHeight - 8}px`;
+}
+const hideTip = () => { tip.hidden = true; };
+addEventListener("scroll", hideTip, { passive: true });
+// Points are explained under the pointer, and with the arrow keys when the chart has focus. spots: [what to point at, its dot, text]
+function explain(chart, spots) {
+  let at = -1;
+  for (const [area, dot, text] of spots) {
+    area.addEventListener("pointerenter", () => showTip(dot.getBoundingClientRect(), text));
+    for (const over of ["pointerleave", "pointercancel"]) area.addEventListener(over, hideTip);
+  }
+  chart.setAttribute("tabindex", "0");
+  chart.addEventListener("blur", () => { at = -1; hideTip(); });
+  chart.addEventListener("keydown", event => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (event.key === "Escape") hideTip();
+    if (!step) return;
+    event.preventDefault();
+    at = Math.max(0, Math.min(at + step, spots.length - 1));
+    showTip(spots[at][1].getBoundingClientRect(), spots[at][2]);
   });
-  node.addEventListener("pointerleave", () => { tip.hidden = true; });
 }
 // The points fall when the chart comes into view. Without this they are simply in place
 function playWhenSeen(chart) {
@@ -518,14 +561,16 @@ if (data.crowd) {
   chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
   chart.setAttribute("aria-label", "Average points per gameweek before and after. " + weeks.map(w => `Gameweek ${w.gameweek}: ${w.before.toFixed(1)} and ${w.after.toFixed(1)}`).join(". "));
   for (let points = 0; points <= most; points += 2) chart.append(draw("line", { class: "axis", x1: left, x2: width, y1: y(points), y2: y(points) }), draw("text", { x: 0, y: y(points) + 5 }, points));
+  const spots = [];
   weeks.forEach((w, i) => {
-    const x = left + step * (i + .5), group = draw("g", {}), area = draw("rect", { x: x - step / 2, y: 0, width: step, height, fill: "transparent" });
+    const x = left + step * (i + .5), group = draw("g", {}), dot = draw("circle", { class: "before", cx: x, cy: y(w.before), r: 6 }), area = draw("rect", { x: x - step / 2, y: 0, width: step, height, fill: "transparent" });
     group.append(draw("line", { class: "fall", x1: x, x2: x, y1: y(w.before), y2: y(w.after), style: `transform-origin: ${x}px ${y(w.before)}px` }),
-      draw("circle", { class: "after", cx: x, cy: y(w.after), r: 8, style: `--rise: ${y(w.before) - y(w.after)}px` }), draw("circle", { class: "before", cx: x, cy: y(w.before), r: 6 }),
+      draw("circle", { class: "after", cx: x, cy: y(w.after), r: 8, style: `--rise: ${y(w.before) - y(w.after)}px` }), dot,
       draw("text", { x, y: height - 14, "text-anchor": "middle", class: i % 2 ? "odd" : "" }, w.gameweek), area);
-    explain(area, `Gameweek ${w.gameweek}\n${w.before.toFixed(1)} points before, ${w.after.toFixed(1)} after`);
+    spots.push([area, dot, `Gameweek ${w.gameweek}\n${w.before.toFixed(1)} points before, ${w.after.toFixed(1)} after`]);
     chart.append(group);
   });
+  explain(chart, spots);
   playWhenSeen(chart);
   byId("rushes").append(...bandwagons.map(b => {
     const item = el("li"), text = el("span"), change = el("span", "change");
@@ -537,7 +582,8 @@ if (data.crowd) {
   }));
   const lead = twins.crowd - twins.others;
   byId("verdict-title").textContent = twins.low > 0 ? "But the crowd is not wrong" : "The crowd did not clearly know better";
-  byId("verdict").textContent = `A drop is normal after a very good run. So I also compared each buy with players in the same position, form and price range that few people bought. The popular ones got ${Math.abs(lead).toFixed(1)} points ${lead > 0 ? "more" : "less"} per gameweek (95% range ${twins.low.toFixed(1)} to ${twins.high.toFixed(1)}). They also played a little more, which explains some of it.`;
+  byId("verdict").textContent = `A drop is normal after a very good run. So I also compared each buy with players in the same position, form and price range that few people bought. The popular ones got ${Math.abs(lead) < .05 ? "just as many points" : `${Math.abs(lead).toFixed(1)} points ${lead > 0 ? "more" : "less"} per gameweek`} (95% range ${twins.low.toFixed(1)} to ${twins.high.toFixed(1)}).`
+    + (lead >= .05 && twins.crowd_minutes > twins.others_minutes ? ` They also played more, ${twins.crowd_minutes} minutes against ${twins.others_minutes} in 3 gameweeks, which explains some of it.` : "");
   for (const [label, value] of [["Popular players", twins.crowd], ["Similar players few bought", twins.others]]) {
     const row = el("dd"), line = el("i"); line.style.width = `${value / Math.max(twins.crowd, twins.others) * 75}%`;
     row.append(line, value.toFixed(1)); byId("twins").append(el("dt", "", label), row);
@@ -554,10 +600,10 @@ function showGrid(side) {
   shownSide = side;
   const head = el("tr"), weeks = data.fixtures[0]?.gameweeks ?? [];
   head.append(el("th", "", "Club"), ...weeks.map(w => el("th", "", `GW${w.gameweek}`)));
-  const ratings = club => club.gameweeks.flatMap(w => w.matches.map(m => m[side] ?? 3));
-  const mean = club => { const r = ratings(club); return r.length ? r.reduce((a, b) => a + b) / r.length : 9; };
+  // An easy match is worth 5 and a hard one 1. Added up, so that two matches in a gameweek count twice and none gives 0
+  const ease = club => club.gameweeks.flatMap(w => w.matches).reduce((sum, m) => sum + 6 - (m[side] ?? 3), 0);
   const body = el("tbody");
-  body.append(...[...data.fixtures].sort((a, b) => mean(a) - mean(b)).map(club => {
+  body.append(...[...data.fixtures].sort((a, b) => ease(b) - ease(a)).map(club => {
     const row = el("tr"), name = el("th"), label = el("div", "club"); name.scope = "row";
     label.append(shirt(club.code), club.name); name.append(label);
     row.append(name, ...club.gameweeks.map(w => {
@@ -596,14 +642,16 @@ if (methods.length && groups.length) {
   for (let v = 0; v <= most; v += 2) chart.append(draw("line", { class: "axis", x1: left, x2: width - right, y1: y(v), y2: y(v) }), draw("text", { x: 0, y: y(v) + 5 }, v), draw("text", { x: x(v), y: floor + 24, "text-anchor": "middle" }, v));
   chart.append(draw("text", { x: width - right, y: height - 6, "text-anchor": "end", class: "strong" }, "Points it said"), draw("text", { x: left + 6, y: top + 6, class: "strong" }, "Points they got"),
     draw("line", { class: "perfect", x1: x(0), y1: y(0), x2: x(most), y2: y(most) }), draw("text", { x: x(most * .8) - 12, y: y(most * .8), "text-anchor": "end" }, "Exactly right"));
+  const spots = [];
   for (const [name, kind, g] of [["Season average", "before", season], ["Forecast", "after", mine]]) {
     chart.append(draw("polyline", { class: kind === "after" ? "path" : "path before", points: g.map(([a, b]) => `${x(a)},${y(b)}`).join(" "), style: "fill: none" }));
     for (const [a, b] of g) {
       const area = draw("circle", { cx: x(a), cy: y(b), r: 14, fill: "transparent" });
-      explain(area, `${name} said ${a.toFixed(1)}\nThe players got ${b.toFixed(1)}`);
+      spots.push([area, area, `${name} said ${a.toFixed(1)}\nThe players got ${b.toFixed(1)}`]);
       chart.append(draw("circle", { class: kind, cx: x(a), cy: y(b), r: kind === "after" ? 8 : 6 }), area);
     }
   }
+  explain(chart, spots);
   byId("trust-note").textContent = `${methods[0].count.toLocaleString("en-GB")} forecasts for gameweeks ${weeks[0].gameweek} to ${weeks.at(-1).gameweek}, made with only what was known before each one. Every dot is the average of about ${Math.round(methods[0].count / mine.length / 10) * 10}. A single match is still mostly luck.`;
 
   const best = methods.every(m => methods[0].rmse <= m.rmse && methods[0].order >= m.order);
@@ -626,6 +674,25 @@ if (methods.length && groups.length) {
   byId("unseen").textContent = unseen.length
     ? `I chose the settings on gameweeks 6 to 11. From gameweek ${unseenFrom}, which I had not used, the lead is smaller: ${unseen[0].toFixed(2)} against ${unseen[1].toFixed(2)}.`.replace("the lead is smaller", methods[1].rmse - methods[0].rmse > unseen[1] - unseen[0] && unseen[1] > unseen[0] ? "the lead is smaller" : "it was") : "";
 } else byId("test").hidden = true;
+
+if (data.manager) {
+  const { strategies, unseen, squads, first, last, tuned_to: tunedTo } = data.manager, [mine, ...others] = strategies;
+  const still = others.find(s => s.name === "No transfers"), simple = others.filter(s => s.name !== still.name && !s.name.startsWith(mine.name));
+  const beaten = simple.filter(s => s.lead[1] > 0).length;
+  byId("manager-title").textContent = beaten === simple.length ? "And it gives more points than simpler ways" : "But simpler ways do about as well";
+  byId("manager-text").textContent = `I played gameweeks ${first} to ${last} again with ${squads} different squads. The assistant got ${mine.points.toFixed(1)} points per gameweek, and ${still.points.toFixed(1)} without any transfers. `
+    + (beaten === simple.length ? "It was also clearly ahead of every simple rule." : `It was not clearly ahead of ${beaten ? "all the simple rules" : "the simple rules"}, such as buying who everyone else buys.`);
+  const head = el("tr"), thead = el("thead"), body = el("tbody"), later = name => unseen?.find(s => s.name === name);
+  const range = ([lead, low, high]) => `${signed(lead)} (${signed(low)} to ${signed(high)})`;
+  head.append(...["Way to choose transfers", "Points per gameweek", "Lead of the assistant (95% range)", ...(unseen ? [`Points from gameweek ${tunedTo + 1}`] : [])].map(text => el("th", "", text)));
+  body.append(...strategies.map(s => {
+    const row = el("tr", s === mine ? "best" : "");
+    row.append(el("th", "", s.name), el("td", "", s.points.toFixed(1)), el("td", "lead-cell", s === mine ? "" : range(s.lead)), ...(unseen ? [el("td", "", later(s.name).points.toFixed(1))] : []));
+    return row;
+  }));
+  thead.append(head); byId("strategies").append(thead, body);
+  byId("manager-note").textContent = "Every way starts with the same squads and makes at most the free transfers, unless it says otherwise. FPL does not say who was injured back then, so none of them knew. " + (unseen ? `How much a saved transfer is worth was chosen on gameweeks ${first} to ${tunedTo}.` : "");
+} else byId("manager").hidden = true;
 
 if (data.record?.length) {
   const link = el("a", "", "See them in Git");

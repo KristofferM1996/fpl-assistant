@@ -14,6 +14,8 @@ ASSIST = 3
 # Chosen on gameweeks 6 to 11. Later gameweeks are kept for testing, see backtest.py.
 PLAYER_WEIGHT = 8  # a player starts with 8 average matches for his position, so one good match does not decide
 CLUB_WEIGHT = 3  # the same for clubs
+HOME = 1.1  # home clubs usually create about this much more than an average club
+HOME_WEIGHT = 20  # matches. Without it, one early match could decide how much it means to play at home
 RECENT = 5  # matches used to judge playing time
 
 
@@ -32,7 +34,8 @@ class Forecast:
         for row in history:
             chances[row["gameweek"], row["club"], row["opponent"], row["home"]] += row["xg"]
         self.average = _mean(chances.values()) or 1.0
-        self.home_factor = (_mean(xg for key, xg in chances.items() if key[3]) or self.average) / self.average
+        at_home = [xg / self.average for key, xg in chances.items() if key[3]]
+        self.home_factor = (sum(at_home) + HOME * HOME_WEIGHT) / (len(at_home) + HOME_WEIGHT)
         created, conceded = defaultdict(list), defaultdict(list)
         for (_, club, opponent, home), xg in chances.items():
             xg /= self.average * self._venue(home)
@@ -52,13 +55,15 @@ class Forecast:
     def _venue(self, home: bool) -> float:
         return self.home_factor if home else 2 - self.home_factor
 
-    def points(self, player: int, opponent: int, home: bool) -> float | None:
-        """Expected points in one match if the player is fit, or None when he has not played lately."""
+    def points(self, player: int, opponent: int, home: bool, club: int | None = None) -> float | None:
+        """Expected points in one match if the player is fit, or None when he has not played lately.
+
+        club is the one he plays for now, which is not always the one in his last match."""
         rows = self.players.get(player, [])
         recent = rows[-RECENT:]
         if not any(r["minutes"] for r in recent):
             return None
-        position, club = rows[-1]["position"], rows[-1]["club"]
+        position, club = rows[-1]["position"], club or rows[-1]["club"]
         plays = _mean(r["minutes"] > 0 for r in recent)
         plays_60 = _mean(r["minutes"] >= 60 for r in recent)
         matches = _mean(r["minutes"] for r in recent) / 90
@@ -70,14 +75,13 @@ class Forecast:
         )
         chances = self.leaks.get(opponent, 1) * self._venue(home)
         against = self.average * self.attack.get(opponent, 1) * self.leaks.get(club, 1) * self._venue(not home)
-        defending = CLEAN_SHEET[position] * exp(-against)
-        if position in ("GKP", "DEF"):
-            defending -= lost_for_goals(against)
+        lost = lost_for_goals(against) if position in ("GKP", "DEF") else 0
         return (
             plays
             + plays_60  # 1 point for playing and 1 more for an hour
             + matches * (chances * (GOAL[position] * xg + ASSIST * xa) + other)
-            + plays_60 * defending
+            + plays_60 * CLEAN_SHEET[position] * exp(-against)
+            - matches * lost  # also for those who play less than an hour
         )
 
 

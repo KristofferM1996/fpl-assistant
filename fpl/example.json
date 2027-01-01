@@ -1,32 +1,34 @@
 {
   "squad": [
-    "Kinsky",
-    "Rushworth",
-    "Gabriel",
-    "Hall",
-    "Jacquet",
-    "Bobby Thomas",
-    "Leif Davis",
-    "Ødegaard",
-    "Cole Palmer",
-    "Szoboszlai",
-    "Semenyo",
-    "Belloumi",
-    "Haaland",
-    "Evanilson",
-    "Muniz"
+    {"name": "Kinsky", "position": "GKP", "code": 485055},
+    {"name": "Rushworth", "position": "GKP", "code": 472739},
+    {"name": "Gabriel", "position": "DEF", "code": 226597},
+    {"name": "Hall", "position": "DEF", "code": 487838},
+    {"name": "Jacquet", "position": "DEF", "code": 606702},
+    {"name": "Thomas", "position": "DEF", "code": 461102},
+    {"name": "Davis", "position": "DEF", "code": 455084},
+    {"name": "Ødegaard", "position": "MID", "code": 184029},
+    {"name": "Palmer", "position": "MID", "code": 244851},
+    {"name": "Szoboszlai", "position": "MID", "code": 424876},
+    {"name": "Semenyo", "position": "MID", "code": 437730},
+    {"name": "Belloumi", "position": "MID", "code": 540324},
+    {"name": "Haaland", "position": "FWD", "code": 223094},
+    {"name": "Evanilson", "position": "FWD", "code": 444102},
+    {"name": "Muniz", "position": "FWD", "code": 244042}
   ],
   "bank": 2,
-  "answered": "2026-12-31",
+  "answered": "2027-01-01",
+  "gameweek": 20,
   "conversations": [
     {
       "question": "Who should I sell this week?",
       "steps": [
         "get_my_team()",
         "suggest_transfers()",
-        "get_players(names=['Gibbs-White', 'Groß', 'Semenyo'])"
+        "plan_transfers()",
+        "get_players(names=['Gibbs-White', 'Semenyo'])"
       ],
-      "text": "Sell Semenyo and buy Groß (Brighton, 6.4m). It uses your one free transfer, costs no points and leaves 1.9m in the bank.\n\nWhy Semenyo:\n- He costs 8.1m but is on your bench, with only 6.5 expected points over the next three gameweeks, the lowest of your midfielders.\n- He played 274 of 450 minutes in the last five gameweeks and scored 10 points.\n- His fixtures are fairly hard for attackers: Tottenham (4 out of 5), Leeds away (5), Forest (3).\n\nWhy Groß:\n- He has 14.7 expected points over the same three gameweeks. Your best line-up gains about 4.9.\n- He played all 450 minutes in the last five and scored 29 points, with 1.94 expected goals and 1.58 expected assists.\n- His next three are Man Utd at home (1), Bournemouth at home (3) and Brentford away (2).\n\nThe alternative is Gibbs-White (7.9m). His forecast gain is slightly higher at 5.6, but that 0.7 difference is well within the forecast error. I prefer Groß because he is 1.5m cheaper and has scored more in the last five (29 points to 18).\n\nKeep Palmer for now. He is your next candidate to sell, with 10.3 expected points for 9.5m, but he scored 22 points in the last five and plays Crystal Palace away and Sunderland at home (both 1) after Newcastle.\n\nWhat is uncertain: Semenyo has no injury listed, and his 1.18 expected goals in the last five suggest he could score if he gets more minutes. The forecast can miss by more than two points per player per match. Check the team news before the deadline, 1 January at 18:30 UTC. I also can't see any transfers you have already made for this gameweek.",
+      "text": "Sell Semenyo and bring in Morgan Gibbs-White (Nottingham Forest, 7.9m). It uses your one free transfer, costs no points and leaves 0.4m in the bank.\n\nWhy Semenyo goes:\n- He is forecast 7.7 points over the next three gameweeks, and is on your bench.\n- He has 10 points in the last five matches, playing 274 of 450 minutes.\n- His next four matches are all rated 4 or 5 out of 5 for difficulty.\n\nWhy Gibbs-White comes in:\n- He is forecast 14.8 points over the same three gameweeks, starting with 5.5 at home to Hull.\n- He played all 450 minutes of the last five matches, scored 18 points and takes penalties.\n- His fixtures are not easy either (4, 3, 4), but his forecast already allows for that.\n\nYour best line-up gains about 5.0 points over three gameweeks, with a 75% chance that the move pays off.\n\nSelling Palmer for Gibbs-White gains the same 5.0 and would leave 1.8m in the bank. I would still keep Palmer for now: he has 22 points in the last five, and his next two matches are both rated 1 for difficulty. He is next in line to go, as his forecast is only 9.7 over three gameweeks.\n\nDon't take a 4-point hit for a second transfer: the best two-move plan nets 4.0, less than this single move.\n\nThese are forecasts, and Gibbs-White could easily score anywhere from 1 to 10 this week. The data is from 1 January, so check the team news before the deadline on 5 January at 18:00 UTC.",
       "sources": []
     },
     {
@@ -34,7 +36,7 @@
       "steps": [
         "get_my_team()"
       ],
-      "text": "Captain Haaland for GW19, so keep the armband where it is.\n\nWhy Haaland:\n- He has the highest forecast in your squad: 5.6 points, at home to Tottenham.\n- In the last five gameweeks he has 39 points from 4.58 expected goals, playing all 450 minutes. Nobody else in your squad has more than 29 points in that time.\n- He is listed as available, with no injury news.\n\nThe closest alternatives:\n- Ødegaard: 5.2, home to Ipswich (attack difficulty 1, the easiest). 29 points in the last five.\n- Gabriel: 5.2, same match. 19 points in the last five.\n- Szoboszlai: 5.1, home to Coventry (difficulty 2). 28 points in the last five.\n\nWhat is uncertain: the forecast gap is only 0.4 points, and Haaland's fixture is harder (difficulty 4), so Ødegaard could easily outscore him in a single match. Haaland's form and expected goals still make him the better pick. He is also owned by 79% of managers, so going without him as captain could cost you rank if he scores.\n\nGabriel is fine as vice-captain: he has played every minute this season.\n\nThe deadline is 1 January, 18:30 UTC. My data is from 31 December, 02:02 UTC, so check the team news before then.",
+      "text": "Keep Haaland as captain for gameweek 20, with Ødegaard as vice-captain.\n\nExpected points next gameweek:\nHaaland 5.1 (Leeds away)\nØdegaard 4.7 (Brentford home)\nSzoboszlai 4.6 (Sunderland away)\n\nHaaland has the top forecast despite a hard fixture (difficulty 5 of 5). He has 39 points in his last five matches, with 4.58 expected goals, played all 450 minutes and takes penalties. Ødegaard has 29 points in the same period and an easier match (difficulty 2).\n\nThe gap is only 0.4 points before doubling, so it is a close call and a single match is mostly luck. Haaland is also owned by 78.9% of managers, so captaining someone else is a bigger gamble on your rank if he scores.\n\nAll three are fully available now, but check the news before the deadline on 5 January at 18:00 UTC.",
       "sources": []
     },
     {
@@ -42,13 +44,14 @@
       "steps": [
         "check_transfer(players_out=['Palmer'], players_in=['Bruno Fernandes'])",
         "get_players(names=['Palmer', 'Bruno Fernandes'])",
-        "get_my_team()",
         "suggest_transfers()",
+        "get_my_team()",
         "check_transfer(players_out=['Cole Palmer'], players_in=['Bruno Fernandes'])",
-        "get_players(names=['Cole Palmer', 'Bruno Fernandes', 'Morgan Gibbs-White', 'Antoine Semenyo'])",
-        "check_transfer(players_out=['Cole Palmer', 'Antoine Semenyo'], players_in=['Bruno Fernandes', 'Morgan Gibbs-White'])"
+        "get_players(names=['Cole Palmer', 'Bruno Fernandes', 'Morgan Gibbs-White'])",
+        "plan_transfers()",
+        "check_transfer(players_out=['Cole Palmer', 'Antoine Semenyo'], players_in=['Bruno Fernandes', 'Pascal Groß'])"
       ],
-      "text": "No, you are 2.1 million short. Bruno Fernandes costs 11.8, and you have 9.7 (9.5 from selling Palmer plus 0.2 in the bank).\n\nI recommend Semenyo to Gibbs-White (7.9) instead. It uses your one free transfer, costs no points and leaves 0.4 in the bank.\n\nExpected points over the next three gameweeks:\nGibbs-White: 15.2\nBruno Fernandes: 14.6\nPalmer: 10.3\nSemenyo: 6.5\n\nThe move adds about 5.6 points to your best line-up over those three gameweeks. Selling Palmer for Gibbs-White instead adds 5.0. Semenyo has played only 274 minutes in the last five gameweeks, against 450 for Gibbs-White. Both are listed as available.\n\nBruno is in better form, with 50 points in the last five gameweeks against 18 for Gibbs-White. Gibbs-White's chances have been better than his points suggest, though: 2.03 expected goals and 1.17 expected assists in that spell.\n\nThese are forecasts, and they typically miss by more than two points per player per match, so the gain is likely but not certain. Check the team news before the deadline on 1 January at 18:30 UTC. Any transfers you have already made for this gameweek are not visible to me.",
+      "text": "No, you can't afford it. Palmer sells for 9.5m and you have 0.2m in the bank, but Bruno Fernandes costs 11.8m, so you are 2.1m short.\n\nYou're right to like Bruno: he is forecast 15.6 points over the next three gameweeks against Palmer's 9.7, and he has 48 points in his last five matches.\n\nMy recommendation is to sell Semenyo for Morgan Gibbs-White (7.9m) instead:\n- It uses your one free transfer, costs no points and leaves 0.4m.\n- Gibbs-White is forecast 14.8 points over three gameweeks, close to Bruno for 3.9m less. Semenyo is forecast 7.7.\n- Your best line-up gains about 5.0 points, with a 75% chance of the move paying off.\n- He is available, takes penalties and played all 450 minutes of the last five matches. He has only 18 points from those, but his 2.03 expected goals and 1.17 expected assists are good.\n\nIf you mainly want Palmer out, Palmer to Gibbs-White also gains about 5.0 points and leaves 1.8m. I slightly prefer selling Semenyo because his forecast is lower, and Palmer's next two fixtures are rated easiest (Crystal Palace away, Sunderland home).\n\nThese are forecasts, and single matches are mostly luck: Gibbs-White's usual range next gameweek is 1 to 10 points. The data is from 1 January, so check the team news before the deadline on 5 January at 18:00 UTC.",
       "sources": []
     },
     {
@@ -56,7 +59,7 @@
       "steps": [
         "search_rules(query=wildcard saved free transfers kept)"
       ],
-      "text": "No. A wildcard leaves your saved total unchanged, so if you go in with 2, you come out with 2 the following week. [1] That also means you don't gain the usual extra one for that week.\n\nBefore you confirm it, remember that there is no undo once the chip is active. [2]",
+      "text": "No. Your saved transfers survive the wildcard: go in with 2 and 2 will be waiting for you the following gameweek. [1]\n\nNote that the count stays the same; it does not go up by one as it would in a normal week where you make no transfers.\n\nBefore you press the button, remember that there is no way to undo a wildcard after playing it. [2]",
       "sources": [
         [
           "rules#using-chips-together",

@@ -1,9 +1,10 @@
 name: Page
 
-# Gets new data every morning, saves the forecast before a deadline, and publishes the example page.
+# Gets new data several times a day, saves the forecast before a deadline, and publishes the example page.
+# GitHub often starts scheduled jobs hours late, so there are many of them. Deadlines are at any time from noon on.
 on:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "17 2,5,8,10,12,14,16,18 * * *"
   push:
     branches: [main]
   workflow_dispatch:
@@ -42,6 +43,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "Update the saved forecasts"
+            git pull --rebase # someone may have pushed while this was running
             git push
           fi
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1

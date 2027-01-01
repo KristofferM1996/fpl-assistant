@@ -34,6 +34,11 @@ def no_real_claude(monkeypatch, tmp_path):
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path / "no-sign-in"))
 
 
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch):
+    monkeypatch.setattr("fpl.api.WAITS", (0, 0))
+
+
 @pytest.fixture
 def fake() -> FakeFpl:
     return FakeFpl()
