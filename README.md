@@ -1,13 +1,16 @@
 # FPL Assistant
 
 [![Tests](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/tests.yml)
-[![Page](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/page.yml/badge.svg)](https://github.com/KristofferM1996/fpl-assistant/actions/workflows/page.yml)
 
-I play Fantasy Premier League. Before each deadline I want to know who to sell, and this program looks at my team, works out what every legal transfer is expected to give, and lets me ask Claude about it.
+**Finds the best transfers for my Fantasy Premier League team, and lets me ask Claude why.**
 
-### [Try the live page](https://kristofferm1996.github.io/fpl-assistant/)
+It looks at my team before each deadline and works out what every legal transfer is expected to give.
+
+## [Open the example page in your browser](https://kristofferm1996.github.io/fpl-assistant/)
 
 [![The best line-up on a pitch with expected points for each player, and the best transfers beside it.](docs/page.png)](https://kristofferm1996.github.io/fpl-assistant/)
+
+`Python` · `SQL` · `Snowflake` · `Claude API` · `MCP` · `RAG` · `JavaScript` · `GitHub Actions`
 
 ## What I found out
 
@@ -25,7 +28,7 @@ A single match is still mostly luck: the typical miss is 3.1 points, against 3.2
 
 How I tested [the crowd](docs/details.md#does-it-pay-to-follow-the-crowd), [the forecast](docs/details.md#how-good-is-the-forecast) and [the search](docs/details.md#how-well-does-the-rule-search-work).
 
-## How it is built
+## How it works
 
 ```mermaid
 flowchart LR
@@ -46,7 +49,7 @@ flowchart LR
 | **GitHub Actions** | Tests on Windows and Linux, and a new page every morning | [`workflows/`](.github/workflows) |
 | **HTML and JavaScript** | The page, without frameworks | [`page.html`](fpl/page.html) |
 
-## Try it with your own team
+## Try it
 
 You need Python 3.12 or newer. Your team number is in the address of your Points page, and it stays on your PC.
 
@@ -58,9 +61,18 @@ python -m fpl update --team 123456
 python -m fpl page
 ```
 
-To ask Claude, start `claude` in the folder, or see [all the commands](docs/details.md#commands). Run the tests with `python -m pip install -r requirements-dev.txt` and `python -m pytest`. They need no keys and cost nothing.
+To ask Claude, start `claude` in the folder, or see [all the commands](docs/details.md#commands).
 
-## What it cannot do
+## Tests
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+They need no keys and cost nothing.
+
+## Limits
 
 - It does not know today's news or who takes the penalties.
 - It suggests one transfer at a time.
@@ -68,4 +80,4 @@ To ask Claude, start `claude` in the folder, or see [all the commands](docs/deta
 
 [More about the limits](docs/details.md#limits)
 
-This is a hobby project and is not connected to the Premier League. I used AI coding agents to write the code.
+The code was written with AI coding agents. Not connected to the Premier League.
