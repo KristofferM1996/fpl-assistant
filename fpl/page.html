@@ -465,7 +465,7 @@ byId("back").onclick = () => sell(null);
 sell(null);
 
 if (data.conversations.length) {
-  byId("ask-text").textContent = `Real answers from Claude about the example team, saved on ${day(data.answered)} before gameweek ${data.answered_gameweek}. The team and the numbers above have changed since then.`;
+  byId("ask-text").textContent = `Real answers from Claude about the example team, saved on ${day(data.answered)} before gameweek ${data.answered_gameweek}.` + (data.answered_gameweek === data.gameweek ? " The numbers can have changed a little since then." : " The team and the numbers above have changed since then.");
   const CHECKS = {
     get_my_team: "The team", get_players: "Player numbers", find_players: "Other players", get_fixtures: "Fixtures",
     suggest_transfers: "Best transfers", plan_transfers: "Several transfers together", check_transfer: "Price and rules", search_rules: "The rule book",
